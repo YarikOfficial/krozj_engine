@@ -1,24 +1,29 @@
 COMPILER = gcc
-FLAGS = -lSDL3 -O3
-FLAGS_DEBUG = -lSDL3 -Wall -g
+
+CFLAGS = -O3 -Wall -Isrc
+LDFLAGS = -lSDL3
 
 TARGET = krozj_engine
 
-SRCS = main.c
-OBJS = $(SRCS:.c=.o)
+SRCF = src/
+BUILDF = .build/
+
+SRCS = $(SRCF)main.c
+OBJS = $(patsubst $(SRCF)%.c,$(BUILDF)%.o,$(SRCS))
 
 .PHONY: clean run all
 
 all: $(TARGET) run
 
 $(TARGET): $(OBJS)
-	$(COMPILER) $(FLAGS) -o $(TARGET) $(OBJS)
+	$(COMPILER) $^ -o $@ $(LDFLAGS)
 
-%.o: %.c
-	$(COMPILER) $(FLAGS) -c $< -o $@
+$(BUILDF)%.o: $(SRCF)%.c
+	@mkdir -p $(BUILDF)
+	$(COMPILER) $(CFLAGS) -c $< -o $@
 
 run: $(TARGET)
 	./$(TARGET)
 
 clean:
-	rm -f $(TARGET) $(OBJS)
+	rm -rf $(BUILDF) $(TARGET)
