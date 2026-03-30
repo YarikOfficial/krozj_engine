@@ -1,11 +1,8 @@
-#include "core.h"
 #include "window.h"
 
-#include <SDL3/SDL_video.h>
 #include <stdlib.h>
 
 window* window_create(const char *title, int width, int height) {
-    SDL_Init(SDL_INIT_VIDEO);
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
@@ -23,10 +20,12 @@ window* window_create(const char *title, int width, int height) {
     w->gl = SDL_GL_CreateContext(w->window);
     SDL_GL_MakeCurrent(w->window, w->gl);
 
+    w->id = SDL_GetWindowID(w->window);
+
     return w;
 }
 
-int window_present(window *w) {
+int window_swap(window *w) {
     SDL_GL_SwapWindow(w->window);
 
     return OP_SUCCES;
@@ -35,8 +34,8 @@ int window_present(window *w) {
 void window_destroy(window *w) {
     if (!w) return;
 
-    SDL_DestroyWindow(w->window);
-    SDL_GL_DestroyContext(w->gl);
+    if (w->window) SDL_DestroyWindow(w->window);
+    if (w->gl) SDL_GL_DestroyContext(w->gl);
 
     free(w);
 }

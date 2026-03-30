@@ -8,7 +8,7 @@ TARGET = krozj_engine
 SRCF = src/
 BUILDF = .build/
 
-SRCS = $(SRCF)test.c $(SRCF)window.c $(SRCF)render.c
+SRCS = $(SRCF)test.c $(SRCF)window.c $(SRCF)render.c $(SRCF)kengine.c
 OBJS = $(patsubst $(SRCF)%.c,$(BUILDF)%.o,$(SRCS))
 
 .PHONY: clean run all

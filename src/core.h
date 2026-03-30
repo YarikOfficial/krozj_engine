@@ -1,6 +1,6 @@
 #pragma once
 
-#include <stdint.h>
+#include <SDL3/SDL.h>
 
 #define OP_SUCCES 1
 #define OP_FAILURE 0
@@ -10,8 +10,8 @@ typedef struct {
     float y;
 } vec2;
 
-typedef struct framebuff {
-    uint32_t* pixels;
-    int width;
-    int height;
-} framebuff;
+typedef struct {
+    SDL_Window* window;
+    SDL_GLContext gl;
+    SDL_WindowID id;
+} window;
