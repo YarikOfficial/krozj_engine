@@ -1,7 +1,7 @@
 COMPILER = gcc
 
 CFLAGS = -O3 -Wall -Isrc
-LDFLAGS = -lSDL3
+LDFLAGS = -lSDL3 -lGL
 
 TARGET = krozj_engine
 
