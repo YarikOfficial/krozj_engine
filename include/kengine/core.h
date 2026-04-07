@@ -17,9 +17,10 @@ typedef struct input_state {
 
     double mouse_x;
     double mouse_y;
-    bool mouse_left_down;
-    bool mouse_right_down;
-    bool mouse_middle_down;
+
+    unsigned char mouse_buttons[GLFW_MOUSE_BUTTON_LAST + 1];
+    unsigned char mouse_buttons_pressed[GLFW_MOUSE_BUTTON_LAST + 1];
+    unsigned char mouse_buttons_released[GLFW_MOUSE_BUTTON_LAST + 1];
 } input_state;
 
 typedef struct {

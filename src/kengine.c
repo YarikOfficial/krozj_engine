@@ -30,6 +30,7 @@ static void kengine_start_frame() {
 
         window_pick(kw);
 
+        // Неактивные окна отключают vsync. Нужно чтобы спрятанные окна не замедляли
         if (kw == kengine.active_window)
             glfwSwapInterval(kengine.vsync_on ? 1 : 0);
         else
@@ -50,8 +51,7 @@ static void kengine_end_frame() {
 
         window_swap(kw);
 
-        memset(kw->input.keys_pressed, 0, sizeof(kw->input.keys_pressed));
-        memset(kw->input.keys_released, 0, sizeof(kw->input.keys_released));
+        window_reset_input(kw);
     }
 }
 

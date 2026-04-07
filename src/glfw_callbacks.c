@@ -14,8 +14,19 @@ void cursor_pos_callback(GLFWwindow *glfw_w, double xpos, double ypos) {
     w->input.mouse_y = ypos;
 }
 
-void mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
+void mouse_button_callback(GLFWwindow* glfw_w, int button, int action, int mods) {
+    window* w = glfwGetWindowUserPointer(glfw_w);
 
+    if (!w || button < 0 || button > GLFW_MOUSE_BUTTON_LAST) return;
+
+    if (action == GLFW_PRESS) {
+        w->input.mouse_buttons[button] = true;
+        w->input.mouse_buttons_pressed[button] = true;
+    }
+    else if (action == GLFW_RELEASE) {
+        w->input.mouse_buttons[button] = false;
+        w->input.mouse_buttons_released[button] = true;
+    }
 }
 
 void key_callback(GLFWwindow* glfw_w, int key, int scancode, int action, int mods) {
