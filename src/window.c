@@ -1,44 +1,40 @@
-#include "window.h"
-#include "core.h"
+#include <kengine/window.h>
+#include <kengine/glfw_callbacks.h>
 
 #include <stdlib.h>
 
 window* window_create(const char *title, int width, int height) {
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-
     window *w = malloc(sizeof(window));
+    w->handle = glfwCreateWindow(width, height, title, NULL, NULL); // Создаем окно
 
-    w->window = SDL_CreateWindow(
-    title,
-        width,
-        height,
-        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE
-    );
+    glfwMakeContextCurrent(w->handle); // Переключаем контекст на окно
+    gladLoadGL((GLADloadfunc)glfwGetProcAddress); // Загружаем функции GL
 
-    w->gl = SDL_GL_CreateContext(w->window);
-    SDL_GL_MakeCurrent(w->window, w->gl);
+    // Callbacks
+    glfwSetWindowUserPointer(w->handle, w); // Даем окну указатель на мой объект окна
+    glfwSetCursorPosCallback(w->handle, cursor_pos_callback);
+    glfwSetMouseButtonCallback(w->handle, mouse_button_callback);
+    glfwSetKeyCallback(w->handle, key_callback);
+    glfwSetWindowFocusCallback(w->handle, focus_callback);
 
-    w->id = SDL_GetWindowID(w->window);
+    glClearColor(0.1f, 0.2f, 0.3f, 1.0f);
 
     return w;
 }
 
 void window_swap(window *w) {
     window_pick(w);
-    SDL_GL_SwapWindow(w->window);
+    glfwSwapBuffers(w->handle); // Обмениваем буферы кадров
 }
 
 void window_pick(window *w) {
-    SDL_GL_MakeCurrent(w->window, w->gl);
+    glfwMakeContextCurrent(w->handle);
 }
 
 void window_destroy(window *w) {
     if (!w) return;
 
-    if (w->window) SDL_DestroyWindow(w->window);
-    if (w->gl) SDL_GL_DestroyContext(w->gl);
+    glfwDestroyWindow(w->handle);
 
     free(w);
 }

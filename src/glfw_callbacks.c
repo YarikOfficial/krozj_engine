@@ -1,0 +1,39 @@
+#include <kengine/glfw_callbacks.h>
+
+#include <stdio.h>
+
+void error_callback(int error, const char* description)
+{
+    fprintf(stderr, "Error: %s\n", description);
+}
+
+void cursor_pos_callback(GLFWwindow *glfw_w, double xpos, double ypos) {
+    window* w = glfwGetWindowUserPointer(glfw_w);
+
+    w->input.mouse_x = xpos;
+    w->input.mouse_y = ypos;
+}
+
+void mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
+
+}
+
+void key_callback(GLFWwindow* glfw_w, int key, int scancode, int action, int mods) {
+    window* w = glfwGetWindowUserPointer(glfw_w);
+    if (!w || key < 0 || key > GLFW_KEY_LAST) return;
+
+    if (action == GLFW_PRESS) {
+        w->input.keys[key] = true;
+        w->input.keys_pressed[key] = true;
+    }
+    else if (action == GLFW_RELEASE) {
+        w->input.keys[key] = false;
+        w->input.keys_released[key] = true;
+    }
+}
+
+void focus_callback(GLFWwindow* glfw_w, int focused) {
+    window* w = glfwGetWindowUserPointer(glfw_w);
+
+    w->is_active = focused;
+}

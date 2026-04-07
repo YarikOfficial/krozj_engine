@@ -1,14 +1,16 @@
 COMPILER = gcc
 
-CFLAGS = -O3 -Wall -Isrc
-LDFLAGS = -lSDL3 -lGL
+CFLAGS = -Iinclude -O3 -Wall -ggdb
+LDFLAGS = -Llib -lGL -ldl -lglfw
 
 TARGET = krozj_engine
 
 SRCF = src/
+LIBF = lib/
 BUILDF = .build/
 
-SRCS = $(SRCF)test.c $(SRCF)window.c $(SRCF)render.c $(SRCF)kengine.c
+SRCS = $(SRCF)test.c $(SRCF)window.c $(SRCF)render.c $(SRCF)kengine.c \
+	   $(SRCF)glfw_callbacks.c $(SRCF)gl.c
 OBJS = $(patsubst $(SRCF)%.c,$(BUILDF)%.o,$(SRCS))
 
 .PHONY: clean run all
@@ -22,7 +24,11 @@ $(BUILDF)%.o: $(SRCF)%.c
 	@mkdir -p $(BUILDF)
 	$(COMPILER) $(CFLAGS) -c $< -o $@
 
-run: $(TARGET)
+$(BUILDF)%.o: $(LIBF)%.c
+	@mkdir -p $(BUILDF)
+	$(COMPILER) $(CFLAGS) -c $< -o $@
+
+run: $(TA)
 	./$(TARGET)
 
 clean:
