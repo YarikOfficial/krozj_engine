@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-window* window_create(const char *title, int width, int height) {
-    window *w = malloc(sizeof(window));
+kwindow* window_create(const char *title, int width, int height) {
+    kwindow *w = calloc(1, sizeof(kwindow));
     w->handle = glfwCreateWindow(width, height, title, NULL, NULL); // Создаем окно
 
     glfwMakeContextCurrent(w->handle); // Переключаем контекст на окно
@@ -24,28 +24,26 @@ window* window_create(const char *title, int width, int height) {
     glfwGetFramebufferSize(w->handle, &fbwidth, &fbheight);
     glViewport(0, 0, fbwidth, fbheight);
 
-    window_reset_input(w);
-
     return w;
 }
 
-void window_reset_input(window *w) {
+void window_reset_input(kwindow *w) {
     memset(w->input.keys_pressed, 0, sizeof(w->input.keys_pressed));
     memset(w->input.keys_released, 0, sizeof(w->input.keys_released));
     memset(w->input.mouse_buttons_pressed, 0, sizeof(w->input.mouse_buttons_pressed));
     memset(w->input.mouse_buttons_released, 0, sizeof(w->input.mouse_buttons_released));
 }
 
-void window_swap(window *w) {
+void window_swap(kwindow *w) {
     window_pick(w);
     glfwSwapBuffers(w->handle); // Обмениваем буферы кадров
 }
 
-void window_pick(window *w) {
+void window_pick(kwindow *w) {
     glfwMakeContextCurrent(w->handle);
 }
 
-void window_destroy(window *w) {
+void window_destroy(kwindow *w) {
     if (!w) return;
 
     glfwDestroyWindow(w->handle);

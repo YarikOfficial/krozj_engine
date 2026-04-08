@@ -2,12 +2,33 @@
 
 #include "core.h"
 
-window* window_create(const char *title, int width, int heigth);
+typedef struct input_state {
+    unsigned char keys[GLFW_KEY_LAST + 1];
+    unsigned char keys_pressed[GLFW_KEY_LAST + 1];
+    unsigned char keys_released[GLFW_KEY_LAST + 1];
 
-void window_reset_input(window *w);
+    double mouse_x;
+    double mouse_y;
 
-void window_swap(window *w);
+    unsigned char mouse_buttons[GLFW_MOUSE_BUTTON_LAST + 1];
+    unsigned char mouse_buttons_pressed[GLFW_MOUSE_BUTTON_LAST + 1];
+    unsigned char mouse_buttons_released[GLFW_MOUSE_BUTTON_LAST + 1];
+} input_state;
 
-void window_pick(window *w);
+typedef struct {
+    GLFWwindow* handle;
 
-void window_destroy(window *w);
+    input_state input;
+
+    bool is_active;
+} kwindow;
+
+kwindow* window_create(const char *title, int width, int heigth);
+
+void window_reset_input(kwindow *w);
+
+void window_swap(kwindow *w);
+
+void window_pick(kwindow *w);
+
+void window_destroy(kwindow *w);

@@ -1,10 +1,11 @@
 #include <kengine/render.h>
+#include <kengine/scene.h>
 
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
-char* load_shader(const char* filename) {
+static char* load_shader(const char* filename) {
     FILE *file = fopen(filename, "r");
     if (file == NULL) {
         return NULL;
@@ -29,6 +30,7 @@ static GLuint compile_shader(GLenum type, const char* src) {
 
     GLuint s = glCreateShader(type);
     glShaderSource(s, 1, shaders, NULL);
+    free(shader);
     glCompileShader(s);
     GLint ok;
     glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
@@ -42,7 +44,6 @@ static GLuint compile_shader(GLenum type, const char* src) {
     }
     return s;
 }
-
 
 void test_draw_triangle(float verts[], size_t size) {
     static GLuint program = 0;
@@ -77,4 +78,24 @@ void test_draw_triangle(float verts[], size_t size) {
     glUseProgram(program);
     glBindVertexArray(vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
+void render_scene(kscene *scene) {
+    static GLuint vao = 0;
+    static GLuint vbo = 0;
+
+    // Обновляем буффер новыми данными
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    //glBufferData(GL_ARRAY_BUFFER, size, verts, GL_DYNAMIC_DRAW);
+
+    // Отрисовка с помощью программы
+    //glUseProgram(program);
+    glBindVertexArray(vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
+void render_object(kobject *object) {
+    object->position;
+    object->rotation;
+    object->size;
 }

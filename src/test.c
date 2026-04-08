@@ -6,7 +6,6 @@
 #define WINDOW_WIDTH  (640)
 #define WINDOW_HEIGHT (480)
 
-
 void kengine_update(float dt) {
     static float verts[] = {
             -0.5f, -0.7f,
@@ -26,7 +25,16 @@ void kengine_update(float dt) {
         }
 
         if (kengine.active_window->input.keys[GLFW_KEY_W]) {
-            verts[0] += 0.1f * dt;
+            verts[1] += 0.2f * dt;
+        }
+        if (kengine.active_window->input.keys[GLFW_KEY_S]) {
+            verts[1] -= 0.2f * dt;
+        }
+        if (kengine.active_window->input.keys[GLFW_KEY_D]) {
+            verts[0] += 0.2f * dt;
+        }
+        if (kengine.active_window->input.keys[GLFW_KEY_A]) {
+            verts[0] -= 0.2f * dt;
         }
     }
     test_draw_triangle(verts, sizeof(verts));
@@ -35,8 +43,9 @@ void kengine_update(float dt) {
 int main() {
     kengine_init(true);
 
-    window *w = kengine_create_window("Test", WINDOW_WIDTH, WINDOW_HEIGHT);
-    //window *w2 = kengine_create_window("Test2", WINDOW_WIDTH, WINDOW_HEIGHT);
+    kengine_create_window("Test", WINDOW_WIDTH, WINDOW_HEIGHT);
+
+    printf("GL_VERSION: %s\n", glGetString(GL_VERSION));
 
     kengine_run();
 

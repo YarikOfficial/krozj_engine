@@ -1,5 +1,4 @@
 #include <kengine/kengine.h>
-#include <kengine/window.h>
 #include <kengine/glfw_callbacks.h>
 
 #include <string.h>
@@ -26,7 +25,7 @@ static double kengine_calc_dt() {
 
 static void kengine_start_frame() {
     for (int i = 0; i < kengine.window_count; ++i) {
-        window *kw = kengine.windows[i];
+        kwindow *kw = kengine.windows[i];
 
         window_pick(kw);
 
@@ -38,6 +37,7 @@ static void kengine_start_frame() {
 
         glClear(GL_COLOR_BUFFER_BIT);
 
+        // Проверям окно на активность
         if (kw->is_active)
             kengine.active_window = kw;
         else if (kengine.active_window == kw)
@@ -47,7 +47,7 @@ static void kengine_start_frame() {
 
 static void kengine_end_frame() {
     for (int i = 0; i < kengine.window_count; ++i) {
-        window *kw = kengine.windows[i];
+        kwindow *kw = kengine.windows[i];
 
         window_swap(kw);
 
@@ -101,15 +101,15 @@ int kengine_should_close() {
     return !kengine.running;
 }
 
-window* kengine_create_window(const char *title, int width, int height) {
-    window *w = window_create(title, width, height);
+kwindow* kengine_create_window(const char *title, int width, int height) {
+    kwindow *w = window_create(title, width, height);
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
     kengine.windows[kengine.window_count++] = w;
 
     return w;
 }
 
-void kengine_destroy_window(window *w) {
+void kengine_destroy_window(kwindow *w) {
     for (int i = 0; i < kengine.window_count; ++i) {
         if (kengine.windows[i] == w) {
             kengine.windows[i] = kengine.windows[kengine.window_count - 1];
