@@ -12,3 +12,10 @@ typedef struct {
     float x;
     float y;
 } vec2;
+
+typedef struct {
+    float r;
+    float g;
+    float b;
+    float a;
+} kcolor;

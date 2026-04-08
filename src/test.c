@@ -3,14 +3,14 @@
 
 #include <stdio.h>
 
-#define WINDOW_WIDTH  (640)
-#define WINDOW_HEIGHT (480)
+#define WINDOW_WIDTH  (1440)
+#define WINDOW_HEIGHT (1440)
 
 void kengine_update(float dt) {
     static float verts[] = {
-            -0.5f, -0.7f,
-            0.5f, -0.5f,
-            0.0f,  0.5f
+        -0.5f, -0.5f,
+        0.5f, -0.5f,
+        0.0f,  0.5f
     };
     static bool send_stats = false;
     if (kengine.active_window != NULL) {

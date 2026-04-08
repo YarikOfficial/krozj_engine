@@ -9,14 +9,14 @@ void error_callback(int error, const char* description)
 }
 
 void cursor_pos_callback(GLFWwindow *glfw_w, double xpos, double ypos) {
-    kwindow* w = glfwGetWindowUserPointer(glfw_w);
+    kwindow *w = glfwGetWindowUserPointer(glfw_w);
 
     w->input.mouse_x = xpos;
     w->input.mouse_y = ypos;
 }
 
-void mouse_button_callback(GLFWwindow* glfw_w, int button, int action, int mods) {
-    kwindow* w = glfwGetWindowUserPointer(glfw_w);
+void mouse_button_callback(GLFWwindow *glfw_w, int button, int action, int mods) {
+    kwindow *w = glfwGetWindowUserPointer(glfw_w);
 
     if (!w || button < 0 || button > GLFW_MOUSE_BUTTON_LAST) return;
 
@@ -30,8 +30,8 @@ void mouse_button_callback(GLFWwindow* glfw_w, int button, int action, int mods)
     }
 }
 
-void key_callback(GLFWwindow* glfw_w, int key, int scancode, int action, int mods) {
-    kwindow* w = glfwGetWindowUserPointer(glfw_w);
+void key_callback(GLFWwindow *glfw_w, int key, int scancode, int action, int mods) {
+    kwindow *w = glfwGetWindowUserPointer(glfw_w);
     if (!w || key < 0 || key > GLFW_KEY_LAST) return;
 
     if (action == GLFW_PRESS) {
@@ -44,8 +44,13 @@ void key_callback(GLFWwindow* glfw_w, int key, int scancode, int action, int mod
     }
 }
 
-void focus_callback(GLFWwindow* glfw_w, int focused) {
-    kwindow* w = glfwGetWindowUserPointer(glfw_w);
+void focus_callback(GLFWwindow *glfw_w, int focused) {
+    kwindow *w = glfwGetWindowUserPointer(glfw_w);
 
     w->is_active = focused;
+}
+
+void size_callback(GLFWwindow *glfw_w, int width, int height) {
+    glfwMakeContextCurrent(glfw_w);
+    glViewport(0, 0, width, height);
 }
