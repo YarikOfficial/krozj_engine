@@ -19,3 +19,9 @@ typedef struct {
     float b;
     float a;
 } kcolor;
+
+#define COLOR_WHITE ((kcolor){1.0f, 1.0f, 1.0f, 1.0f})
+#define COLOR_BLACK ((kcolor){0.0f, 0.0f, 0.0f, 1.0f})
+#define COLOR_RED   ((kcolor){1.0f, 0.0f, 0.0f, 1.0f})
+#define COLOR_GREEN ((kcolor){0.0f, 1.0f, 0.0f, 1.0f})
+#define COLOR_BLUE  ((kcolor){0.0f, 0.0f, 1.0f, 1.0f})

@@ -45,60 +45,12 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-void test_draw_triangle(float verts[], size_t size) {
-    static GLuint program = 0;
-    static GLuint vao = 0;
-    static GLuint vbo = 0;
-    static GLint uProjectionLoc = 0;
-    static float projection[16] = {
-            2.0f / 640,  0,           0, 0,
-            0,          -2.0f / 480,  0, 0,
-           -1,           1,           1, 0,
-            0,           0,           0, 1
-        };
-
-    if (program == 0) {
-        GLuint v = compile_shader(GL_VERTEX_SHADER, "/home/yarik/Projects/Code/krozj_engine/shaders/basic.vert");
-        GLuint f = compile_shader(GL_FRAGMENT_SHADER, "/home/yarik/Projects/Code/krozj_engine/shaders/basic.frag");
-
-        program = glCreateProgram();
-        glAttachShader(program, v);
-        glAttachShader(program, f);
-        glLinkProgram(program);
-
-        uProjectionLoc = glGetUniformLocation(program, "uProjection");
-
-        glDeleteShader(v);
-        glDeleteShader(f);
-
-
-        glGenVertexArrays(1, &vao);
-        glBindVertexArray(vao);
-
-        glGenBuffers(1, &vbo);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo);
-
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2*sizeof(float), 0);
-        glEnableVertexAttribArray(0);
-    }
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, size, verts, GL_DYNAMIC_DRAW);
-
-    glUseProgram(program);
-
-    glUniformMatrix4fv(
-        uProjectionLoc,
-        1,
-        GL_FALSE,
-        projection
-    );
-    glBindVertexArray(vao);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
-}
+static void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
 
+    // Генерируем матрицу проекции
     static float projection[16] = {
             2.0f / 640,  0,           0, 0,
             0,          -2.0f / 480,  0, 0,
@@ -146,7 +98,6 @@ krenderer* render_init() {
 
     return renderer;
 }
-void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
 void render_scene(krenderer *renderer, kscene *scene) {
     kvertex *vertices = malloc(sizeof(kvertex) * scene->sprite_count * 4);
@@ -186,27 +137,26 @@ void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsign
     // Проходим по спрайтам сцены
     for (int i = 0; i < scene->sprite_count; ++i) {
         ksprite *sprite = scene->sprites[i];
-        kcolor white = (kcolor){ 1.0f, 1.0f, 1.0f, 1.0f };
 
         // Формируем вершины и треугольники из спрайтов
         // x0 y0
         vertices[*vertex_count].position = sprite->position;
-        vertices[*vertex_count].color = white;
+        vertices[*vertex_count].color = COLOR_RED;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
         (*vertex_count)++;
         // x0 y1
         vertices[*vertex_count].position = (vec2){ sprite->position.x, sprite->position.y + sprite->size.y };
-        vertices[*vertex_count].color = white;
+        vertices[*vertex_count].color = COLOR_GREEN;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
         (*vertex_count)++;
         // x1 y0
         vertices[*vertex_count].position = (vec2){ sprite->position.x + sprite->size.x, sprite->position.y };
-        vertices[*vertex_count].color = white;
+        vertices[*vertex_count].color = COLOR_BLUE;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
         (*vertex_count)++;
         // x1 y1
         vertices[*vertex_count].position = (vec2){ sprite->position.x + sprite->size.x, sprite->position.y + sprite->size.y };
-        vertices[*vertex_count].color = white;
+        vertices[*vertex_count].color = COLOR_BLACK;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 1.0f };
         (*vertex_count)++;
 
