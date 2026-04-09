@@ -20,7 +20,7 @@ typedef struct {
 
 void test_draw_triangle(float verts[], size_t size);
 
-krenderer* render_init(kscene *scene);
+krenderer* render_init();
 
 void render_update_tmatrix(krenderer *renderer, kscene *scene);
 

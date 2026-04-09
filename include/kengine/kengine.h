@@ -13,7 +13,6 @@
 typedef struct {
     bool running;
     bool vsync_on;
-    kwindow *active_window;
     kwindow* windows[WINDOWS_LIMIT];
     int window_count;
 } kengine_t;
@@ -37,6 +36,6 @@ kscene* kengine_create_scene(kwindow *window);
 void kengine_delete_scene(kscene *scene);
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene);
 
-void kengine_render();
+void kengine_render(kwindow *w);
 
-vec2 kengine_parse_mouse_pos(kscene *scene, kwindow *window);
+void kengine_parse_mouse_pos(kscene *scene, kwindow *window);

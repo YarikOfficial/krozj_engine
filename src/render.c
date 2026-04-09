@@ -46,14 +46,13 @@ static GLuint compile_shader(GLenum type, const char* src) {
 
 static void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
-krenderer* render_init(kscene *scene) {
+krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
 
-    render_update_tmatrix(renderer, scene);
 
     // Генерируем шейдеры и загружаем программу
-    GLuint v = compile_shader(GL_VERTEX_SHADER, "/home/yarik/Projects/Code/krozj_engine/shaders/basic.vert");
-    GLuint f = compile_shader(GL_FRAGMENT_SHADER, "/home/yarik/Projects/Code/krozj_engine/shaders/basic.frag");
+    GLuint v = compile_shader(GL_VERTEX_SHADER, "shaders/basic.vert");
+    GLuint f = compile_shader(GL_FRAGMENT_SHADER, "shaders/basic.frag");
 
     renderer->program = glCreateProgram();
     glAttachShader(renderer->program, v);
@@ -116,6 +115,9 @@ void render_scene(krenderer *renderer, kscene *scene) {
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, renderer->ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLuint) * index_count, indices, GL_DYNAMIC_DRAW);
+
+    free(vertices);
+    free(indices);
 
     // Отрисовка с помощью программы
     glUseProgram(renderer->program);

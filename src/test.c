@@ -1,13 +1,10 @@
 #include <kengine/kengine.h>
 
-krenderer *renderer;
-kscene *scene;
 ksprite *sprite2;
 
-void kengine_update(float dt) {
-    kwindow *aw = kengine.active_window;
-    if (aw->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
-        sprite2->position = (vec2){aw->scene->cursor.x, aw->scene->cursor.y};
+void kengine_update(kwindow *w, float dt) {
+    if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
+        sprite2->position = (vec2){w->scene->cursor.x, w->scene->cursor.y};
     }
 }
 
@@ -15,8 +12,10 @@ int main() {
     kengine_init(true);
 
     kwindow *w = kengine_create_window("Test", 640, 480);
+    kwindow *w2 = kengine_create_window("Test", 640, 480);
     // Scene
-    scene = kengine_create_scene(w);
+    kscene *scene = kengine_create_scene(w);
+    kscene *scene2 = kengine_create_scene(w2);
     // Sprites
     ksprite *sprite = scene_create_sprite(scene);
     sprite2 = scene_create_sprite(scene);

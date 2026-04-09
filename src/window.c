@@ -24,6 +24,8 @@ kwindow* window_create(const char *title, int width, int height) {
     glfwGetFramebufferSize(w->handle, &w->width, &w->height);
     glViewport(0, 0, w->width, w->height);
 
+    w->renderer = render_init();
+
     return w;
 }
 

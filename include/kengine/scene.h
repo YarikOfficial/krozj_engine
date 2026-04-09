@@ -16,7 +16,6 @@ typedef struct {
 } kcollider;
 
 typedef struct {
-    int id;
     vec2 position;
     vec2 size;
     float rotation;
@@ -30,7 +29,6 @@ typedef struct {
 } kcamera;
 
 typedef struct {
-    int id;
     ksprite* sprites[SCENE_SPRITE_LIMIT];
     int sprite_count;
 

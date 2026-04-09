@@ -43,14 +43,13 @@ void scene_delete_sprite(kscene *scene, ksprite *sprite) {
 
 void scene_add_sprite(kscene *scene, ksprite *sprite) {
     if (scene->sprite_count < SCENE_SPRITE_LIMIT) {
-        sprite->id = scene->sprite_count;
         scene->sprites[scene->sprite_count++] = sprite;
     }
 }
 
 void scene_remove_sprite(kscene *scene, ksprite *sprite) {
     for (int i = 0; i < scene->sprite_count; ++i) {
-        if (scene->sprites[i]->id == sprite->id) {
+        if (scene->sprites[i] == sprite) {
             scene->sprites[i] = scene->sprites[scene->sprite_count - 1];
             scene->sprite_count--;
             break;

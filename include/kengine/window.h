@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "scene.h"
+#include "render.h"
 
 typedef struct input_state {
     unsigned char keys[GLFW_KEY_LAST + 1];
@@ -17,7 +18,6 @@ typedef struct input_state {
 } input_state;
 
 typedef struct {
-    int id;
     int width;
     int height;
 
@@ -28,6 +28,7 @@ typedef struct {
     bool is_active;
 
     kscene *scene;
+    krenderer *renderer;
 } kwindow;
 
 kwindow* window_create(const char *title, int width, int height);
