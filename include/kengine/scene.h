@@ -16,6 +16,7 @@ typedef struct {
 } kcollider;
 
 typedef struct {
+    char *tag;
     vec2 position;
     vec2 size;
     float rotation;
@@ -29,6 +30,7 @@ typedef struct {
 } kcamera;
 
 typedef struct {
+    char *tag;
     ksprite* sprites[SCENE_SPRITE_LIMIT];
     int sprite_count;
 
@@ -36,13 +38,13 @@ typedef struct {
     vec2 cursor;
 } kscene;
 
-kscene* scene_create();
+kscene* scene_create(const char *tag);
 void scene_delete(kscene *scene);
 
-ksprite* scene_create_sprite(kscene *scene);
-
-void scene_add_sprite(kscene *scene, ksprite *object);
-void scene_remove_sprite(kscene *scene, ksprite *object);
+ksprite* scene_create_sprite(kscene *scene, const char *tag);
 
 void sprite_set_size(ksprite *sprite, float x, float y);
 void sprite_set_position(ksprite *sprite, float x, float y);
+
+bool scene_has_tag(kscene *scene, const char *tag);
+bool sprite_has_tag(ksprite *sprite, const char *tag);

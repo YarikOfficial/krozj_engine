@@ -5,8 +5,6 @@
 #include <stdlib.h>
 
 kengine_t kengine;
-kscene null_scene = {};
-kwindow null_window = {.scene=&null_scene};
 
 extern void kengine_update(kwindow *w, float dt);
 
@@ -77,8 +75,8 @@ void kengine_parse_mouse_pos(kscene *scene, kwindow *window) {
 }
 
 // SCENES & RENDER
-kscene* kengine_create_scene(kwindow *window) {
-    kscene *scene = scene_create();
+kscene* kengine_create_scene(kwindow *window, const char *tag) {
+    kscene *scene = scene_create(tag);
     kengine_attach_scene_to_window(window, scene);
 
     return scene;

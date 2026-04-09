@@ -1,10 +1,14 @@
 #include <kengine/scene.h>
 
 #include <stdlib.h>
+#include <string.h>
 
-kscene* scene_create() {
+kscene* scene_create(const char *tag) {
     kscene *scene = calloc(1, sizeof(kscene));
     scene->camera.size = (vec2){CAMERA_DEFAULT_WIDTH, CAMERA_DEFAULT_HEIGHT};
+
+    scene->tag = malloc(strlen(tag) + 1);
+    strcpy(scene->tag, tag);
 
     return scene;
 }
@@ -17,13 +21,37 @@ void scene_delete(kscene *scene) {
     free(scene);
 }
 
-ksprite* scene_create_sprite(kscene *scene) {
-    ksprite *sprite = calloc(1, sizeof(ksprite));
+ksprite* scene_create_sprite(kscene *scene, const char *tag) {
+    if (!scene) return NULL;
+    if (scene->sprite_count + 1 >= SCENE_SPRITE_LIMIT) return NULL;
 
-    if (scene)
-        scene_add_sprite(scene, sprite);
+    ksprite *sprite = calloc(1, sizeof(ksprite));
+    scene->sprites[scene->sprite_count++] = sprite;
+
+    sprite->tag = malloc(strlen(tag) + 1);
+    strcpy(sprite->tag, tag);
 
     return sprite;
+}
+
+void scene_delete_sprite(kscene *scene, ksprite *sprite) {
+    for (int i = 0; i < scene->sprite_count; ++i) {
+        if (scene->sprites[i] == sprite) {
+            scene->sprites[i] = scene->sprites[scene->sprite_count - 1];
+            scene->sprite_count--;
+            break;
+        }
+    }
+
+    free(sprite);
+}
+
+bool scene_has_tag(kscene *scene, const char *tag) {
+    return strcmp(scene->tag, tag) == 0 ? true : false;
+}
+
+bool sprite_has_tag(ksprite *sprite, const char *tag) {
+    return strcmp(sprite->tag, tag) == 0 ? true : false;
 }
 
 void sprite_set_size(ksprite *sprite, float x, float y) {
@@ -33,26 +61,4 @@ void sprite_set_size(ksprite *sprite, float x, float y) {
 void sprite_set_position(ksprite *sprite, float x, float y) {
     sprite->position.x = x;
     sprite->position.y = y;
-}
-
-void scene_delete_sprite(kscene *scene, ksprite *sprite) {
-    scene_remove_sprite(scene, sprite);
-
-    free(sprite);
-}
-
-void scene_add_sprite(kscene *scene, ksprite *sprite) {
-    if (scene->sprite_count < SCENE_SPRITE_LIMIT) {
-        scene->sprites[scene->sprite_count++] = sprite;
-    }
-}
-
-void scene_remove_sprite(kscene *scene, ksprite *sprite) {
-    for (int i = 0; i < scene->sprite_count; ++i) {
-        if (scene->sprites[i] == sprite) {
-            scene->sprites[i] = scene->sprites[scene->sprite_count - 1];
-            scene->sprite_count--;
-            break;
-        }
-    }
 }

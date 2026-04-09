@@ -32,7 +32,7 @@ void kengine_destroy_window(kwindow *w);
 void kengine_destroy_all_windows();
 
 
-kscene* kengine_create_scene(kwindow *window);
+kscene* kengine_create_scene(kwindow *window, const char *tag);
 void kengine_delete_scene(kscene *scene);
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene);
 
