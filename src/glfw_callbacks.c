@@ -51,6 +51,12 @@ void focus_callback(GLFWwindow *glfw_w, int focused) {
 }
 
 void size_callback(GLFWwindow *glfw_w, int width, int height) {
+    kwindow *w = glfwGetWindowUserPointer(glfw_w);
     glfwMakeContextCurrent(glfw_w);
     glViewport(0, 0, width, height);
+    w->width = width;
+    w->height = height;
+
+    float ratio = (float)width / height;
+    w->scene->camera.size.x = w->scene->camera.size.y * ratio;
 }

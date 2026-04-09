@@ -21,9 +21,9 @@ kwindow* window_create(const char *title, int width, int height) {
 
     glClearColor(0.1f, 0.2f, 0.3f, 1.0f);
 
-    int fbwidth, fbheight;
-    glfwGetFramebufferSize(w->handle, &fbwidth, &fbheight);
-    glViewport(0, 0, fbwidth, fbheight);
+    glfwGetFramebufferSize(w->handle, &w->width, &w->height);
+    glViewport(0, 0, w->width, w->height);
+
     return w;
 }
 

@@ -3,7 +3,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 
 static char* load_shader(const char* filename) {
     FILE *file = fopen(filename, "r");
@@ -47,19 +46,10 @@ static GLuint compile_shader(GLenum type, const char* src) {
 
 static void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
-krenderer* render_init() {
+krenderer* render_init(kscene *scene) {
     krenderer *renderer = malloc(sizeof(krenderer));
 
-    // Генерируем матрицу проекции
-    static float projection[16] = {
-            2.0f / 640,  0,           0, 0,
-            0,          -2.0f / 480,  0, 0,
-           -1,           1,           1, 0,
-            0,           0,           0, 1
-        };
-    for (int i = 0; i < 16; ++i) {
-        renderer->projection[i] = projection[i];
-    }
+    render_update_tmatrix(renderer, scene);
 
     // Генерируем шейдеры и загружаем программу
     GLuint v = compile_shader(GL_VERTEX_SHADER, "/home/yarik/Projects/Code/krozj_engine/shaders/basic.vert");
@@ -99,6 +89,19 @@ krenderer* render_init() {
     return renderer;
 }
 
+void render_update_tmatrix(krenderer *renderer, kscene *scene) {
+    vec2 size = scene->camera.size;
+    vec2 pos = scene->camera.position;
+    // Генерируем матрицу ортографической проекции
+    float projection[16] = {
+        2.0f / size.x,  0,                     0, 0,
+        0,              2.0f / size.y,         0, 0,
+        0,              0,                    -1, 0,
+        0,              0,                     0, 1
+    };
+    memcpy(renderer->projection, projection, sizeof(projection));
+}
+
 void render_scene(krenderer *renderer, kscene *scene) {
     kvertex *vertices = malloc(sizeof(kvertex) * scene->sprite_count * 4);
     GLuint *indices = malloc(6 * sizeof(GLuint) * scene->sprite_count);
@@ -106,8 +109,6 @@ void render_scene(krenderer *renderer, kscene *scene) {
     unsigned int index_count = 0;
 
     build_from_sprite(scene, vertices, indices, &index_count, &vertex_count);
-
-    //printf("sprites %d vertices %d indices %d\n", scene->sprite_count, vertex_count, index_count);
 
     // Обновляем буффер новыми данными
     glBindBuffer(GL_ARRAY_BUFFER, renderer->vbo);
@@ -140,23 +141,27 @@ void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsign
 
         // Формируем вершины и треугольники из спрайтов
         // x0 y0
-        vertices[*vertex_count].position = sprite->position;
+        vertices[*vertex_count].position = (vec2){  sprite->position.x - 0.5f * sprite->size.x, 
+                                                    sprite->position.y - 0.5f * sprite->size.y };
         vertices[*vertex_count].color = COLOR_RED;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
         (*vertex_count)++;
         // x0 y1
-        vertices[*vertex_count].position = (vec2){ sprite->position.x, sprite->position.y + sprite->size.y };
+        vertices[*vertex_count].position = (vec2){  sprite->position.x - 0.5f * sprite->size.x, 
+                                                    sprite->position.y + 0.5f * sprite->size.y };
         vertices[*vertex_count].color = COLOR_GREEN;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
         (*vertex_count)++;
         // x1 y0
-        vertices[*vertex_count].position = (vec2){ sprite->position.x + sprite->size.x, sprite->position.y };
+        vertices[*vertex_count].position = (vec2){  sprite->position.x + 0.5f * sprite->size.x, 
+                                                    sprite->position.y - 0.5f * sprite->size.y };
         vertices[*vertex_count].color = COLOR_BLUE;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
         (*vertex_count)++;
         // x1 y1
-        vertices[*vertex_count].position = (vec2){ sprite->position.x + sprite->size.x, sprite->position.y + sprite->size.y };
-        vertices[*vertex_count].color = COLOR_BLACK;
+        vertices[*vertex_count].position = (vec2){  sprite->position.x + 0.5f * sprite->size.x, 
+                                                    sprite->position.y + 0.5f * sprite->size.y };
+        vertices[*vertex_count].color = COLOR_CYAN;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 1.0f };
         (*vertex_count)++;
 

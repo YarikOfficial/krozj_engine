@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "scene.h"
 
 typedef struct input_state {
     unsigned char keys[GLFW_KEY_LAST + 1];
@@ -16,14 +17,20 @@ typedef struct input_state {
 } input_state;
 
 typedef struct {
+    int id;
+    int width;
+    int height;
+
     GLFWwindow* handle;
 
     input_state input;
 
     bool is_active;
+
+    kscene *scene;
 } kwindow;
 
-kwindow* window_create(const char *title, int width, int heigth);
+kwindow* window_create(const char *title, int width, int height);
 
 void window_reset_input(kwindow *w);
 

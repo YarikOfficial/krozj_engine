@@ -4,10 +4,13 @@
 
 kscene* scene_create() {
     kscene *scene = calloc(1, sizeof(kscene));
+    scene->camera.size = (vec2){CAMERA_DEFAULT_WIDTH, CAMERA_DEFAULT_HEIGHT};
 
     return scene;
 }
+
 void scene_delete(kscene *scene) {
+    if (!scene) return;
     for (int i = 0; i < scene->sprite_count; ++i) {
         free(scene->sprites[i]);
     }
@@ -17,9 +20,19 @@ void scene_delete(kscene *scene) {
 ksprite* scene_create_sprite(kscene *scene) {
     ksprite *sprite = calloc(1, sizeof(ksprite));
 
-    scene_add_sprite(scene, sprite);
+    if (scene)
+        scene_add_sprite(scene, sprite);
 
     return sprite;
+}
+
+void sprite_set_size(ksprite *sprite, float x, float y) {
+    sprite->size.x = x;
+    sprite->size.y = y;
+}
+void sprite_set_position(ksprite *sprite, float x, float y) {
+    sprite->position.x = x;
+    sprite->position.y = y;
 }
 
 void scene_delete_sprite(kscene *scene, ksprite *sprite) {
