@@ -2,6 +2,8 @@
 
 #include "core.h"
 #include "window.h"
+#include "render.h"
+#include "scene.h"
 
 #define WINDOWS_LIMIT 256
 #define OPENGL_VER_MAJ 3

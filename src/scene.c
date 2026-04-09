@@ -2,44 +2,44 @@
 
 #include <stdlib.h>
 
-kscene* scene_create_scene() {
+kscene* scene_create() {
     kscene *scene = calloc(1, sizeof(kscene));
 
     return scene;
 }
-void scene_delete_scene(kscene *scene) {
-    for (int i = 0; i < scene->object_count; ++i) {
-        free(scene->objects[i]);
+void scene_delete(kscene *scene) {
+    for (int i = 0; i < scene->sprite_count; ++i) {
+        free(scene->sprites[i]);
     }
     free(scene);
 }
 
-kobject* scene_create_object(kscene *scene) {
-    kobject *object = calloc(1, sizeof(kobject));
+ksprite* scene_create_sprite(kscene *scene) {
+    ksprite *sprite = calloc(1, sizeof(ksprite));
 
-    scene_add_object(scene, object);
+    scene_add_sprite(scene, sprite);
 
-    return object;
+    return sprite;
 }
 
-void scene_delete_object(kscene *scene, kobject *object) {
-    scene_remove_object(scene, object);
+void scene_delete_sprite(kscene *scene, ksprite *sprite) {
+    scene_remove_sprite(scene, sprite);
 
-    free(object);
+    free(sprite);
 }
 
-void scene_add_object(kscene *scene, kobject *object) {
-    if (scene->object_count < SCENE_OBJECT_LIMIT) {
-        object->id = scene->object_count;
-        scene->objects[scene->object_count++] = object;
+void scene_add_sprite(kscene *scene, ksprite *sprite) {
+    if (scene->sprite_count < SCENE_SPRITE_LIMIT) {
+        sprite->id = scene->sprite_count;
+        scene->sprites[scene->sprite_count++] = sprite;
     }
 }
 
-void scene_remove_object(kscene *scene, kobject *object) {
-    for (int i = 0; i < scene->object_count; ++i) {
-        if (scene->objects[i]->id == object->id) {
-            scene->objects[i] = scene->objects[scene->object_count - 1];
-            scene->object_count--;
+void scene_remove_sprite(kscene *scene, ksprite *sprite) {
+    for (int i = 0; i < scene->sprite_count; ++i) {
+        if (scene->sprites[i]->id == sprite->id) {
+            scene->sprites[i] = scene->sprites[scene->sprite_count - 1];
+            scene->sprite_count--;
             break;
         }
     }

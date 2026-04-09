@@ -3,7 +3,7 @@
 
 #include "core.h"
 
-#define SCENE_OBJECT_LIMIT 256
+#define SCENE_SPRITE_LIMIT 256
 
 typedef struct {
 
@@ -20,18 +20,18 @@ typedef struct {
     float rotation;
     ktexture texture;
     kcollider collider;
-} kobject;
+} ksprite;
 
 typedef struct {
-    kobject* objects[SCENE_OBJECT_LIMIT];
-    int object_count;
+    ksprite* sprites[SCENE_SPRITE_LIMIT];
+    int sprite_count;
 } kscene;
 
-kscene* scene_create_scene();
-void scene_delete_scene(kscene *scene);
+kscene* scene_create();
+void scene_delete(kscene *scene);
 
-kobject* scene_create_object(kscene *scene);
-void scene_delete_object(kscene *scene, kobject *object); // При нескольких владельцах объекта сломается
+ksprite* scene_create_sprite(kscene *scene);
+void scene_delete_sprite(kscene *scene, ksprite *object); // При нескольких владельцах объекта сломается
 
-void scene_add_object(kscene *scene, kobject *object);
-void scene_remove_object(kscene *scene, kobject *object);
+void scene_add_sprite(kscene *scene, ksprite *object);
+void scene_remove_sprite(kscene *scene, ksprite *object);

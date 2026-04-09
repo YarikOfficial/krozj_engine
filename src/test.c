@@ -1,12 +1,13 @@
 #include <kengine/kengine.h>
 #include <kengine/render.h>
+#include <kengine/scene.h>
 
 #include <stdio.h>
 
 #define WINDOW_WIDTH  (1440)
 #define WINDOW_HEIGHT (1440)
 
-void kengine_update(float dt) {
+void test1(float dt) {
     static float verts[] = {
         -0.5f, -0.5f,
         0.5f, -0.5f,
@@ -40,10 +41,31 @@ void kengine_update(float dt) {
     test_draw_triangle(verts, sizeof(verts));
 }
 
+krenderer *renderer;
+
+void test2(float dt) {
+    kscene *scene = scene_create();
+    ksprite *sprite = scene_create_sprite(scene);
+    sprite->size.x = 200;
+    sprite->size.y = 100;
+
+    ksprite *sprite2 = scene_create_sprite(scene);
+    sprite2->size.x = 100;
+    sprite2->size.y = 150;
+
+    render_scene(renderer, scene);
+}
+
+void kengine_update(float dt) {
+    test2(dt);
+}
+
 int main() {
     kengine_init(true);
 
     kengine_create_window("Test", WINDOW_WIDTH, WINDOW_HEIGHT);
+
+    renderer = render_init();
 
     printf("GL_VERSION: %s\n", glGetString(GL_VERSION));
 
