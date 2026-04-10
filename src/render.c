@@ -2,8 +2,11 @@
 
 #include <stdlib.h>
 #include <string.h>
+#define STBI_ONLY_PNG
 #define STB_IMAGE_IMPLEMENTATION
+
 #include <stb/stb_image.h>
+
 
 static char* load_shader(const char *filename) {
     FILE *file = fopen(filename, "r");
@@ -22,18 +25,6 @@ static char* load_shader(const char *filename) {
     buffer[fileSize] = '\0';
 
     return buffer;
-}
-
-void load_texture(const char *filename, unsigned char **data, int *width, int *height) {
-    int channels;
-
-    *data = stbi_load(
-        filename,
-        width,
-        height,
-        &channels,
-        4
-    );
 }
 
 static GLuint compile_shader(GLenum type, const char* src) {
@@ -57,9 +48,8 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-static void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
+static void build_from_sprites(ksprite **sprite, int sprite_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
-GLuint t; // ВРЕМЕННо
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
 
@@ -85,20 +75,6 @@ krenderer* render_init() {
     glGenVertexArrays(1, &renderer->vao);
     glBindVertexArray(renderer->vao);
 
-    // Загружаем текстуры
-    int twidth, theight;
-    unsigned char *tdata;
-    load_texture("textures/texture.png", &tdata, &twidth, &theight);
-
-    glGenTextures(1, &t);
-    glBindTexture(GL_TEXTURE_2D, t);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, twidth, theight, 0, GL_RGBA, GL_UNSIGNED_BYTE, tdata);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    stbi_image_free(tdata);
-
     // Определяем юниформ переменную матрицы проекции
     renderer->uProjectionLoc = glGetUniformLocation(renderer->program, "uProjection");
 
@@ -116,64 +92,121 @@ krenderer* render_init() {
     return renderer;
 }
 
-void render_update_tmatrix(krenderer *renderer, kscene *scene) {
-    vec2 size = scene->camera.size;
-    vec2 pos = scene->camera.position;
+void render_update_tmatrix(krenderer *renderer, vec2 size, vec2 position) {
     // Генерируем матрицу ортографической проекции
     float projection[16] = {
         2.0f / size.x,                       0,                                            0, 0,
         0,                                   2.0f / size.y,                                0, 0,
         0,                                   0,                                           -1, 0,
-        (2.0f * -pos.x) / size.x,            (2.0f * -pos.y) / size.y,                     0, 1
+        (2.0f * -position.x) / size.x,       (2.0f * -position.y) / size.y,                0, 1
     };
     memcpy(renderer->projection, projection, sizeof(projection));
 }
 
-void render_scene(krenderer *renderer, kscene *scene) {
-    kvertex *vertices = malloc(sizeof(kvertex) * scene->sprite_count * 4);
-    GLuint *indices = malloc(6 * sizeof(GLuint) * scene->sprite_count);
-    unsigned int vertex_count = 0;
-    unsigned int index_count = 0;
+GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) {
+    // Проверяем наличие в менеджере текстур
+    for (int i = 0; i < texture_manager->texture_count; ++i) {
+        if (strcmp(path, texture_manager->textures[i].path) == 0) {
+            return texture_manager->textures[i].id;       
+        }
+    }
 
-    build_from_sprite(scene, vertices, indices, &index_count, &vertex_count);
+    // Загружаем текстуры
+    int width = 0, height = 0, channels = 0;
+    unsigned char *data = stbi_load(path, &width, &height, &channels, 4);
+    if (!data) {
+        printf("failed to load texture: %s\n", path);
+        return 0;
+    }
 
-    // Отрисовка с помощью программы
-    glUseProgram(renderer->program);
-
-    // Обновляем буффер новыми данными
-    glBindBuffer(GL_ARRAY_BUFFER, renderer->vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(kvertex) * vertex_count, vertices, GL_DYNAMIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, renderer->ebo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLuint) * index_count, indices, GL_DYNAMIC_DRAW);
-
-    free(vertices);
-    free(indices);
-
-    // Текстуры
-    glActiveTexture(GL_TEXTURE0);
+    GLuint t;
+    glGenTextures(1, &t);
     glBindTexture(GL_TEXTURE_2D, t);
-    GLuint tLoc = glGetUniformLocation(renderer->program, "uTexture");
-    glUniform1i(tLoc, 0);
 
-    // Матрица перевода из координат в clip-space
-    glUniformMatrix4fv(
-        renderer->uProjectionLoc,
-        1,
-        GL_FALSE,
-        renderer->projection
-    );
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    glBindVertexArray(renderer->vao);
-    glDrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, 0);
+    stbi_image_free(data);
+
+    // Добавляем запись в менеджер
+    texture_manager->textures[texture_manager->texture_count].id = t;
+    texture_manager->textures[texture_manager->texture_count].path = malloc(strlen(path) + 1);
+    strcpy(texture_manager->textures[texture_manager->texture_count].path, path);
+    texture_manager->texture_count++;
+
+    return t;
 }
 
-void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
+void render_sprites(krenderer *renderer, ktexture_manager *texture_manager, ksprite *sprites, int sprite_count) {
+    // Пройти по спрайтам и разделить по текстурам
+    kbatch batches[TEXTURE_LIMIT] = {};
+    for (int i = 0; i < texture_manager->texture_count; ++i) {
+        batches[i].sprites = malloc(sprite_count * sizeof(ksprite*));
+        batches[i].sprite_count = 0;
+        batches[i].texture_id = texture_manager->textures[i].id;
+
+        for (int j = 0; j < sprite_count; ++j) {
+            // Находим совпадение с текстурой из менеджера
+            if (texture_manager->textures[i].id == sprites[j].texture) {
+                batches[i].sprites[batches[i].sprite_count++] = &sprites[j];
+            }
+        }
+    }
+
+    // Отрисовать по текстурам
+    for (int i = 0; i < texture_manager->texture_count; ++i) {
+        if (batches[i].sprite_count == 0) continue;
+
+        kvertex *vertices = malloc(sizeof(kvertex) * batches[i].sprite_count * 4);
+        GLuint *indices = malloc(sizeof(GLuint) * batches[i].sprite_count * 6);
+        unsigned int vertex_count = 0;
+        unsigned int index_count = 0;
+
+        build_from_sprites(batches[i].sprites, batches[i].sprite_count, vertices, indices, &index_count, &vertex_count);
+
+        // Отрисовка с помощью программы
+        glUseProgram(renderer->program);
+
+        // Обновляем буффер новыми данными
+        glBindBuffer(GL_ARRAY_BUFFER, renderer->vbo);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(kvertex) * vertex_count, vertices, GL_DYNAMIC_DRAW);
+
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, renderer->ebo);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLuint) * index_count, indices, GL_DYNAMIC_DRAW);
+
+        free(vertices);
+        free(indices);
+
+        // Текстуры
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, batches[i].texture_id);
+        GLuint tLoc = glGetUniformLocation(renderer->program, "uTexture");
+        glUniform1i(tLoc, 0);
+
+        // Матрица перевода из координат в clip-space
+        glUniformMatrix4fv(
+            renderer->uProjectionLoc,
+            1,
+            GL_FALSE,
+            renderer->projection
+        );
+
+        glBindVertexArray(renderer->vao);
+        glDrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, 0);
+    }
+
+    for (int i = 0; i < texture_manager->texture_count; ++i) {
+        free(batches[i].sprites);
+    }
+}
+
+static void build_from_sprites(ksprite **sprites, int sprite_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
     *vertex_count = 0;
     *index_count = 0;
     // Проходим по спрайтам сцены
-    for (int i = 0; i < scene->sprite_count; ++i) {
-        ksprite *sprite = scene->sprites[i];
+    for (int i = 0; i < sprite_count; ++i) {
+        ksprite *sprite = sprites[i];
 
         // Формируем вершины и треугольники из спрайтов
         // x0 y0

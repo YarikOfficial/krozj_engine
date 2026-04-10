@@ -15,9 +15,7 @@ kscene* scene_create(const char *tag) {
 
 void scene_delete(kscene *scene) {
     if (!scene) return;
-    for (int i = 0; i < scene->sprite_count; ++i) {
-        free(scene->sprites[i]);
-    }
+    free(scene->tag);
     free(scene);
 }
 
@@ -25,25 +23,25 @@ ksprite* scene_create_sprite(kscene *scene, const char *tag) {
     if (!scene) return NULL;
     if (scene->sprite_count + 1 >= SCENE_SPRITE_LIMIT) return NULL;
 
-    ksprite *sprite = calloc(1, sizeof(ksprite));
-    scene->sprites[scene->sprite_count++] = sprite;
 
+    ksprite *sprite = &scene->sprites[scene->sprite_count];
+    memset(sprite, 0, sizeof(ksprite));
     sprite->tag = malloc(strlen(tag) + 1);
     strcpy(sprite->tag, tag);
+
+    scene->sprite_count++;
 
     return sprite;
 }
 
 void scene_delete_sprite(kscene *scene, ksprite *sprite) {
     for (int i = 0; i < scene->sprite_count; ++i) {
-        if (scene->sprites[i] == sprite) {
+        if (&scene->sprites[i] == sprite) {
             scene->sprites[i] = scene->sprites[scene->sprite_count - 1];
             scene->sprite_count--;
             break;
         }
     }
-
-    free(sprite);
 }
 
 bool scene_has_tag(kscene *scene, const char *tag) {

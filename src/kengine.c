@@ -32,7 +32,6 @@ void kengine_init(bool vsync_on) {
 void kengine_run() {
     while (!kengine_should_close()) {
         glfwPollEvents();
-        float dt = (float)kengine_calc_dt();
 
         for (int i = 0; i < kengine.window_count; ++i) {
             kwindow *w = kengine.windows[i];
@@ -47,6 +46,7 @@ void kengine_run() {
             }
             if (w->scene) kengine_parse_mouse_pos(w);
             kengine_start_frame(w);
+            float dt = (float)kengine_calc_dt();
             if (w->scene) kengine_update(w, dt);
             if (w->scene) kengine_render(w);
             kengine_end_frame(w);
@@ -64,16 +64,21 @@ int kengine_should_close() {
 }
 
 // SCENES & RENDER
-void kengine_move_camera(kwindow *window, float x, float y) {
-    window->scene->camera.position = (vec2){x, y};
-    render_update_tmatrix(window->renderer, window->scene);
+ksprite* kengine_create_sprite(kwindow *window, const char *path, const char *tag) {
+    window_pick(window);
+    ksprite *sprite = scene_create_sprite(window->scene, tag);
+    sprite->texture = render_load_texture(&window->texture_manager, path);
+
+    return sprite;
 }
 
-kscene* kengine_create_scene(kwindow *window, const char *tag) {
-    kscene *scene = scene_create(tag);
-    kengine_attach_scene_to_window(window, scene);
+void kengine_delete_sprite(kwindow *window, ksprite *sprite) {
+    scene_delete_sprite(window->scene, sprite);
+}
 
-    return scene;
+void kengine_move_camera(kwindow *window, float x, float y) {
+    window->scene->camera.position = (vec2){x, y};
+    render_update_tmatrix(window->renderer, window->scene->camera.size, window->scene->camera.position);
 }
 
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
@@ -84,15 +89,14 @@ void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
     float ratio = (float)window->width / window->height;
     scene->camera.size.x = scene->camera.size.y * ratio;
 
-    render_update_tmatrix(window->renderer, window->scene);
+    render_update_tmatrix(window->renderer, window->scene->camera.size, window->scene->camera.position);
 }
 
 void kengine_render(kwindow *w) {
     if (!w->scene) return;
 
     window_pick(w);
-    // Временно инициализируем рендер каждый раз
-    render_scene(w->renderer, w->scene);
+    render_sprites(w->renderer, &w->texture_manager, w->scene->sprites, w->scene->sprite_count);
 }
 
 // WINDOWS
@@ -102,6 +106,9 @@ kwindow* kengine_create_window(const char *title, int width, int height) {
     kwindow *w = window_create(title, width, height);
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
     kengine.windows[kengine.window_count++] = w;
+
+    kscene *scene = scene_create(title);
+    kengine_attach_scene_to_window(w, scene);
 
     return w;
 }

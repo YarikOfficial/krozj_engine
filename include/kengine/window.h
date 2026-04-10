@@ -29,6 +29,7 @@ typedef struct {
 
     kscene *scene;
     krenderer *renderer;
+    ktexture_manager texture_manager;
 } kwindow;
 
 kwindow* window_create(const char *title, int width, int height);

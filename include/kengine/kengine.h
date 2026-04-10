@@ -31,11 +31,11 @@ kwindow* kengine_create_window(const char *title, int width, int height);
 void kengine_destroy_window(kwindow *w);
 void kengine_destroy_all_windows();
 
-
 void kengine_move_camera(kwindow *window, float x, float y);
 
-kscene* kengine_create_scene(kwindow *window, const char *tag);
-void kengine_delete_scene(kscene *scene);
+ksprite* kengine_create_sprite(kwindow *window, const char *path, const char *tag);
+void kengine_delete_sprite(kwindow *window, ksprite *sprite);
+
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene);
 
 void kengine_render(kwindow *w);

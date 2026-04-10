@@ -4,13 +4,13 @@
 void kengine_update(kwindow *w, float dt) {
     static float t = 0;
     t += 1 * dt;
-    //printf("%f\n", t);
+    printf("%f\n", t);
     if (!scene_has_tag(w->scene, "main")) return;
 
     kengine_move_camera(w, cos(1*t) * 100, sin(1 *t) * 100 - 200);
 
     for (int i = 0; i < w->scene->sprite_count; ++i) {
-        ksprite *sprite = w->scene->sprites[i];
+        ksprite *sprite = &w->scene->sprites[i];
         if (sprite_has_tag(sprite, "hero")) {
             if (sprite->position.y > -300)
                 sprite->position.y -= 500.0f * dt;
@@ -31,15 +31,12 @@ void kengine_update(kwindow *w, float dt) {
 int main() {
     kengine_init(false);
 
-    kwindow *w = kengine_create_window("Test", 640, 480);
-    kwindow *w2 = kengine_create_window("Test", 640, 480);
-    // Scene
-    kscene *scene = kengine_create_scene(w, "main");
-    kscene *scene2 = kengine_create_scene(w2, "second");
+    kwindow *w = kengine_create_window("main", 640, 480);
+    kwindow *w2 = kengine_create_window("second", 640, 480);
     // Sprites
-    ksprite *sprite = scene_create_sprite(scene, "hero");
-    ksprite *sprite2 = scene_create_sprite(scene2, "villain");
-    ksprite *sprite3 = scene_create_sprite(scene, "ground");
+    ksprite *sprite = kengine_create_sprite(w, "textures/texture.png", "hero");
+    ksprite *sprite2 = kengine_create_sprite(w2, "textures/texture.png", "villain");
+    ksprite *sprite3 = kengine_create_sprite(w, "textures/texture_pink.png", "ground");
     sprite_set_size(sprite, 200, 200);
     sprite_set_size(sprite2, 50, 100);
     sprite_set_size(sprite3, 2000, 200);

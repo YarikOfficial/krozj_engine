@@ -7,14 +7,19 @@
 
 typedef struct {
     GLuint id;
-    const char *path;
+    char *path;
 } ktexture;
 
 typedef struct {
-    ktexture* textures[TEXTURE_LIMIT];
+    ktexture textures[TEXTURE_LIMIT];
     int texture_count;
-
 } ktexture_manager;
+
+typedef struct {
+    GLuint texture_id;
+    ksprite **sprites;
+    int sprite_count;
+} kbatch;
 
 typedef struct {
     vec2 position;
@@ -31,10 +36,10 @@ typedef struct {
     float projection[16];
 } krenderer;
 
-void test_draw_triangle(float verts[], size_t size);
-
 krenderer* render_init();
 
-void render_update_tmatrix(krenderer *renderer, kscene *scene);
+GLuint render_load_texture(ktexture_manager *texture_manager, const char* path);
 
-void render_scene(krenderer *renderer, kscene *scene);
+void render_update_tmatrix(krenderer *renderer, vec2 size, vec2 position);
+
+void render_sprites(krenderer *renderer, ktexture_manager *texture_manager, ksprite *sprites, int sprite_count);
