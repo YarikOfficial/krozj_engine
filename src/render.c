@@ -53,6 +53,13 @@ static void build_from_sprites(ksprite **sprite, int sprite_count, kvertex *vert
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
 
+    // Включаем полупрозрачность
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    // Включаем тест на глубину
+    glEnable(GL_DEPTH_TEST);
+
     // Генерируем шейдеры и загружаем программу
     GLuint v = compile_shader(GL_VERTEX_SHADER, "shaders/basic.vert");
     GLuint f = compile_shader(GL_FRAGMENT_SHADER, "shaders/basic.frag");
@@ -80,25 +87,30 @@ krenderer* render_init() {
 
     // Включаем атрибуты
     // 0. XY-Координаты
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(kvertex), (void*)offsetof(kvertex, position));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(kvertex), (void*)offsetof(kvertex, position));
     glEnableVertexAttribArray(0);
     // 1. UV-Координаты
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(kvertex), (void*)offsetof(kvertex, uv));
     glEnableVertexAttribArray(1);
     // 2. Цвет
-    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(kvertex), (void*)offsetof(kvertex, color));
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(kvertex), (void*)offsetof(kvertex, color));
     glEnableVertexAttribArray(2);
 
     return renderer;
 }
 
-void render_update_tmatrix(krenderer *renderer, vec2 size, vec2 position) {
+void render_update_2Dmatrix(krenderer *renderer, vec2 size, vec3 position, float far, float near) {
+    // Положение мира относительно камеры
+    float tx = (2.0f * -position.x) / size.x;
+    float ty = (2.0f * -position.y) / size.y;
+    float tz = -(far + near) / (far - near);
+
     // Генерируем матрицу ортографической проекции
     float projection[16] = {
-        2.0f / size.x,                       0,                                            0, 0,
-        0,                                   2.0f / size.y,                                0, 0,
-        0,                                   0,                                           -1, 0,
-        (2.0f * -position.x) / size.x,       (2.0f * -position.y) / size.y,                0, 1
+        2.0f / size.x,   0,                 0,                   0,
+        0,               2.0f / size.y,     0,                   0,
+        0,               0,                -2.0f / (far - near), 0,
+        tx,              ty,                tz,                  1
     };
     memcpy(renderer->projection, projection, sizeof(projection));
 }
@@ -211,27 +223,34 @@ static void build_from_sprites(ksprite **sprites, int sprite_count, kvertex *ver
 
         // Формируем вершины и треугольники из спрайтов
         // x0 y0
-        vertices[*vertex_count].position = (vec2){  sprite->position.x - 0.5f * sprite->size.x, 
-                                                    sprite->position.y - 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_WHITE;
+        vertices[*vertex_count].position = (vec3){  sprite->position.x - 0.5f * sprite->size.x, 
+                                                    sprite->position.y - 0.5f * sprite->size.y,
+                                                    sprite->position.z };
+        vertices[*vertex_count].color = sprite->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
         (*vertex_count)++;
         // x0 y1
-        vertices[*vertex_count].position = (vec2){  sprite->position.x - 0.5f * sprite->size.x, 
-                                                    sprite->position.y + 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_WHITE;
+        vertices[*vertex_count].position = (vec3){  sprite->position.x - 0.5f * sprite->size.x, 
+                                                    sprite->position.y + 0.5f * sprite->size.y,
+                                                    sprite->position.z };
+
+        vertices[*vertex_count].color = sprite->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
         (*vertex_count)++;
         // x1 y0
-        vertices[*vertex_count].position = (vec2){  sprite->position.x + 0.5f * sprite->size.x, 
-                                                    sprite->position.y - 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_WHITE;
+        vertices[*vertex_count].position = (vec3){  sprite->position.x + 0.5f * sprite->size.x, 
+                                                    sprite->position.y - 0.5f * sprite->size.y,
+                                                    sprite->position.z };
+
+        vertices[*vertex_count].color = sprite->color;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
         (*vertex_count)++;
         // x1 y1
-        vertices[*vertex_count].position = (vec2){  sprite->position.x + 0.5f * sprite->size.x, 
-                                                    sprite->position.y + 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_WHITE;
+        vertices[*vertex_count].position = (vec3){  sprite->position.x + 0.5f * sprite->size.x, 
+                                                    sprite->position.y + 0.5f * sprite->size.y,
+                                                    sprite->position.z };
+
+        vertices[*vertex_count].color = sprite->color;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 1.0f };
         (*vertex_count)++;
 

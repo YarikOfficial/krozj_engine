@@ -12,7 +12,13 @@
 typedef struct {
     float x;
     float y;
+    float z;
 } vec2;
+typedef struct {
+    float x;
+    float y;
+    float z;
+} vec3;
 
 typedef struct {
     float r;
@@ -29,3 +35,5 @@ typedef struct {
 #define COLOR_CYAN      ((kcolor){0.0f, 1.0f, 1.0f, 1.0f})
 #define COLOR_BLUE      ((kcolor){0.0f, 0.0f, 1.0f, 1.0f})
 #define COLOR_VIOLET    ((kcolor){1.0f, 0.0f, 1.0f, 1.0f})
+
+#define COLOR_NONE      ((kcolor){0.0f, 0.0f, 0.0f, 0.0f})

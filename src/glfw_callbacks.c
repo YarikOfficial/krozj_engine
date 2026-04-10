@@ -60,5 +60,10 @@ void size_callback(GLFWwindow *glfw_w, int width, int height) {
     float ratio = (float)width / height;
     w->scene->camera.size.x = w->scene->camera.size.y * ratio;
 
-    render_update_tmatrix(w->renderer, w->scene->camera.size, w->scene->camera.position);
+    render_update_2Dmatrix(w->renderer, 
+                            w->scene->camera.size, 
+                            w->scene->camera.position,
+                            w->scene->camera.far,
+                            w->scene->camera.near
+                        );
 }

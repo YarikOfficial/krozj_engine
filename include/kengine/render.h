@@ -22,7 +22,7 @@ typedef struct {
 } kbatch;
 
 typedef struct {
-    vec2 position;
+    vec3 position;
     vec2 uv;
     kcolor color;
 } kvertex;
@@ -40,6 +40,6 @@ krenderer* render_init();
 
 GLuint render_load_texture(ktexture_manager *texture_manager, const char* path);
 
-void render_update_tmatrix(krenderer *renderer, vec2 size, vec2 position);
+void render_update_2Dmatrix(krenderer *renderer, vec2 size, vec3 position, float far, float near);
 
 void render_sprites(krenderer *renderer, ktexture_manager *texture_manager, ksprite *sprites, int sprite_count);

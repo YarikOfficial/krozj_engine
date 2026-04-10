@@ -76,9 +76,14 @@ void kengine_delete_sprite(kwindow *window, ksprite *sprite) {
     scene_delete_sprite(window->scene, sprite);
 }
 
-void kengine_move_camera(kwindow *window, float x, float y) {
-    window->scene->camera.position = (vec2){x, y};
-    render_update_tmatrix(window->renderer, window->scene->camera.size, window->scene->camera.position);
+void kengine_move_camera(kwindow *window, float x, float y, float z) {
+    window->scene->camera.position = (vec3){x, y, z};
+    render_update_2Dmatrix(window->renderer, 
+                            window->scene->camera.size, 
+                            window->scene->camera.position,
+                            window->scene->camera.far,
+                            window->scene->camera.near
+                        );
 }
 
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
@@ -89,7 +94,12 @@ void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
     float ratio = (float)window->width / window->height;
     scene->camera.size.x = scene->camera.size.y * ratio;
 
-    render_update_tmatrix(window->renderer, window->scene->camera.size, window->scene->camera.position);
+    render_update_2Dmatrix(window->renderer, 
+                            window->scene->camera.size, 
+                            window->scene->camera.position,
+                            window->scene->camera.far,
+                            window->scene->camera.near
+                        );
 }
 
 void kengine_render(kwindow *w) {
@@ -165,7 +175,7 @@ static void kengine_start_frame(kwindow *w) {
 
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
 
-    glClear(GL_COLOR_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
 static void kengine_end_frame(kwindow *w) {

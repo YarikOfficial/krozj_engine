@@ -12,16 +12,19 @@ typedef struct {
 
 typedef struct {
     char *tag;
-    vec2 position;
+    vec3 position;
     vec2 size;
     float rotation;
     GLuint texture;
     kcollider collider;
+    kcolor color;
 } ksprite;
 
 typedef struct {
-    vec2 position;
+    vec3 position;
     vec2 size;
+    float far;
+    float near;
 } kcamera;
 
 typedef struct {
@@ -30,7 +33,7 @@ typedef struct {
     int sprite_count;
 
     kcamera camera;
-    vec2 cursor;
+    vec3 cursor;
 } kscene;
 
 kscene* scene_create(const char *tag);
@@ -40,7 +43,7 @@ ksprite* scene_create_sprite(kscene *scene, const char *tag);
 void scene_delete_sprite(kscene *scene, ksprite *sprite);
 
 void sprite_set_size(ksprite *sprite, float x, float y);
-void sprite_set_position(ksprite *sprite, float x, float y);
+void sprite_set_position(ksprite *sprite, float x, float y, float z);
 
 bool scene_has_tag(kscene *scene, const char *tag);
 bool sprite_has_tag(ksprite *sprite, const char *tag);
