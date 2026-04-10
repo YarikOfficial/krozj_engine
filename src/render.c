@@ -112,6 +112,7 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) 
     }
 
     // Загружаем текстуры
+    stbi_set_flip_vertically_on_load(1);
     int width = 0, height = 0, channels = 0;
     unsigned char *data = stbi_load(path, &width, &height, &channels, 4);
     if (!data) {
@@ -212,25 +213,25 @@ static void build_from_sprites(ksprite **sprites, int sprite_count, kvertex *ver
         // x0 y0
         vertices[*vertex_count].position = (vec2){  sprite->position.x - 0.5f * sprite->size.x, 
                                                     sprite->position.y - 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_RED;
+        vertices[*vertex_count].color = COLOR_WHITE;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
         (*vertex_count)++;
         // x0 y1
         vertices[*vertex_count].position = (vec2){  sprite->position.x - 0.5f * sprite->size.x, 
                                                     sprite->position.y + 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_GREEN;
+        vertices[*vertex_count].color = COLOR_WHITE;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
         (*vertex_count)++;
         // x1 y0
         vertices[*vertex_count].position = (vec2){  sprite->position.x + 0.5f * sprite->size.x, 
                                                     sprite->position.y - 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_BLUE;
+        vertices[*vertex_count].color = COLOR_WHITE;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
         (*vertex_count)++;
         // x1 y1
         vertices[*vertex_count].position = (vec2){  sprite->position.x + 0.5f * sprite->size.x, 
                                                     sprite->position.y + 0.5f * sprite->size.y };
-        vertices[*vertex_count].color = COLOR_CYAN;
+        vertices[*vertex_count].color = COLOR_WHITE;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 1.0f };
         (*vertex_count)++;
 
