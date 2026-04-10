@@ -11,6 +11,7 @@ extern void kengine_update(kwindow *w, float dt);
 static double kengine_calc_dt();
 static void kengine_start_frame(kwindow *w);
 static void kengine_end_frame(kwindow *w);
+static void kengine_parse_mouse_pos(kscene *scene, kwindow *window);
 
 // LIFECYCLE
 void kengine_init(bool vsync_on) {
@@ -62,19 +63,12 @@ int kengine_should_close() {
     return !kengine.running;
 }
 
-void kengine_parse_mouse_pos(kscene *scene, kwindow *window) {
-    if (window->width == 0 || window->height == 0) 
-        return;
-    float nx = (window->input.mouse_x / window->width) * 2 - 1;
-    float ny = 1 - (window->input.mouse_y / window->height) * 2;
-
-    float ratio = (float)window->width / window->height;
-
-    scene->cursor.x = scene->camera.position.x + nx * (scene->camera.size.y * ratio * 0.5);
-    scene->cursor.y = scene->camera.position.y + ny * (scene->camera.size.y * 0.5);
+// SCENES & RENDER
+void kengine_move_camera(kwindow *window, float x, float y) {
+    window->scene->camera.position = (vec2){x, y};
+    render_update_tmatrix(window->renderer, window->scene);
 }
 
-// SCENES & RENDER
 kscene* kengine_create_scene(kwindow *window, const char *tag) {
     kscene *scene = scene_create(tag);
     kengine_attach_scene_to_window(window, scene);
@@ -133,6 +127,18 @@ void kengine_destroy_all_windows() {
 }
 
 // STATICS
+static void kengine_parse_mouse_pos(kscene *scene, kwindow *window) {
+    if (window->width == 0 || window->height == 0) 
+        return;
+    float nx = (window->input.mouse_x / window->width) * 2 - 1;
+    float ny = 1 - (window->input.mouse_y / window->height) * 2;
+
+    float ratio = (float)window->width / window->height;
+
+    scene->cursor.x = scene->camera.position.x + nx * (scene->camera.size.y * ratio * 0.5);
+    scene->cursor.y = scene->camera.position.y + ny * (scene->camera.size.y * 0.5);
+}
+
 static double kengine_calc_dt() {
     static double last = 0;
 

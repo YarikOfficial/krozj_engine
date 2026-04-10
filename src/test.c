@@ -1,8 +1,13 @@
 #include <kengine/kengine.h>
-
+#include <math.h>
 
 void kengine_update(kwindow *w, float dt) {
+    static float t = 0;
+    t += 1 * dt;
+    printf("%f\n", t);
     if (!scene_has_tag(w->scene, "main")) return;
+
+    kengine_move_camera(w, cos(3*t) * 500, sin(10 *t) * 500 - 200);
 
     for (int i = 0; i < w->scene->sprite_count; ++i) {
         ksprite *sprite = w->scene->sprites[i];
@@ -23,9 +28,6 @@ void kengine_update(kwindow *w, float dt) {
     }
 }
 
-// TODO
-// Прикрепить матрицу проекции к камере
-
 int main() {
     kengine_init(false);
 
@@ -37,9 +39,12 @@ int main() {
     // Sprites
     ksprite *sprite = scene_create_sprite(scene, "hero");
     ksprite *sprite2 = scene_create_sprite(scene2, "villain");
+    ksprite *sprite3 = scene_create_sprite(scene, "ground");
     sprite_set_size(sprite, 200, 200);
     sprite_set_size(sprite2, 50, 100);
+    sprite_set_size(sprite3, 2000, 200);
     sprite_set_position(sprite2, -100, 120);
+    sprite_set_position(sprite3, 0, -500);
 
     kengine_run();
     kengine_shutdown();

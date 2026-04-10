@@ -93,10 +93,10 @@ void render_update_tmatrix(krenderer *renderer, kscene *scene) {
     vec2 pos = scene->camera.position;
     // Генерируем матрицу ортографической проекции
     float projection[16] = {
-        2.0f / size.x,  0,                     0, 0,
-        0,              2.0f / size.y,         0, 0,
-        0,              0,                    -1, 0,
-        0,              0,                     0, 1
+        2.0f / size.x,                       0,                                            0, 0,
+        0,                                   2.0f / size.y,                                0, 0,
+        0,                                   0,                                           -1, 0,
+        (2.0f * -pos.x) / size.x,            (2.0f * -pos.y) / size.y,                     0, 1
     };
     memcpy(renderer->projection, projection, sizeof(projection));
 }

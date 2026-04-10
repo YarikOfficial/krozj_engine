@@ -32,10 +32,10 @@ void kengine_destroy_window(kwindow *w);
 void kengine_destroy_all_windows();
 
 
+void kengine_move_camera(kwindow *window, float x, float y);
+
 kscene* kengine_create_scene(kwindow *window, const char *tag);
 void kengine_delete_scene(kscene *scene);
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene);
 
 void kengine_render(kwindow *w);
-
-void kengine_parse_mouse_pos(kscene *scene, kwindow *window);

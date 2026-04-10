@@ -1,7 +1,7 @@
 COMPILER = gcc
 
 CFLAGS = -Iinclude -O3 -Wall -ggdb
-LDFLAGS = -Llib -lGL -ldl -lglfw
+LDFLAGS = -Llib -lGL -ldl -lglfw -lm
 
 TARGET = krozj_engine
 
