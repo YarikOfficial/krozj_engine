@@ -1,7 +1,13 @@
 #version 330 core
-out vec4 color;
+
 in vec4 vColor;
+in vec2 vUV;
+
+uniform sampler2D uTexture;
+
+out vec4 color;
 
 void main() {
-    color = vec4(vColor);
+    vec4 tex = texture(uTexture, vUV);
+    color = tex * vColor;
 }

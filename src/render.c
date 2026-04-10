@@ -1,10 +1,11 @@
 #include <kengine/render.h>
-#include <kengine/scene.h>
 
 #include <stdlib.h>
 #include <string.h>
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb/stb_image.h>
 
-static char* load_shader(const char* filename) {
+static char* load_shader(const char *filename) {
     FILE *file = fopen(filename, "r");
     if (file == NULL) {
         return NULL;
@@ -21,6 +22,18 @@ static char* load_shader(const char* filename) {
     buffer[fileSize] = '\0';
 
     return buffer;
+}
+
+void load_texture(const char *filename, unsigned char **data, int *width, int *height) {
+    int channels;
+
+    *data = stbi_load(
+        filename,
+        width,
+        height,
+        &channels,
+        4
+    );
 }
 
 static GLuint compile_shader(GLenum type, const char* src) {
@@ -46,9 +59,9 @@ static GLuint compile_shader(GLenum type, const char* src) {
 
 static void build_from_sprite(kscene *scene, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
+GLuint t; // ВРЕМЕННо
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
-
 
     // Генерируем шейдеры и загружаем программу
     GLuint v = compile_shader(GL_VERTEX_SHADER, "shaders/basic.vert");
@@ -62,8 +75,6 @@ krenderer* render_init() {
     glDeleteShader(v);
     glDeleteShader(f);
 
-    renderer->uProjectionLoc = glGetUniformLocation(renderer->program, "uProjection");
-
     // Генерируем VAO VBO EBO
     glGenBuffers(1, &renderer->vbo);
     glBindBuffer(GL_ARRAY_BUFFER, renderer->vbo);
@@ -73,6 +84,23 @@ krenderer* render_init() {
     
     glGenVertexArrays(1, &renderer->vao);
     glBindVertexArray(renderer->vao);
+
+    // Загружаем текстуры
+    int twidth, theight;
+    unsigned char *tdata;
+    load_texture("textures/texture.png", &tdata, &twidth, &theight);
+
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, twidth, theight, 0, GL_RGBA, GL_UNSIGNED_BYTE, tdata);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    stbi_image_free(tdata);
+
+    // Определяем юниформ переменную матрицы проекции
+    renderer->uProjectionLoc = glGetUniformLocation(renderer->program, "uProjection");
 
     // Включаем атрибуты
     // 0. XY-Координаты
@@ -109,6 +137,9 @@ void render_scene(krenderer *renderer, kscene *scene) {
 
     build_from_sprite(scene, vertices, indices, &index_count, &vertex_count);
 
+    // Отрисовка с помощью программы
+    glUseProgram(renderer->program);
+
     // Обновляем буффер новыми данными
     glBindBuffer(GL_ARRAY_BUFFER, renderer->vbo);
     glBufferData(GL_ARRAY_BUFFER, sizeof(kvertex) * vertex_count, vertices, GL_DYNAMIC_DRAW);
@@ -119,8 +150,11 @@ void render_scene(krenderer *renderer, kscene *scene) {
     free(vertices);
     free(indices);
 
-    // Отрисовка с помощью программы
-    glUseProgram(renderer->program);
+    // Текстуры
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, t);
+    GLuint tLoc = glGetUniformLocation(renderer->program, "uTexture");
+    glUniform1i(tLoc, 0);
 
     // Матрица перевода из координат в clip-space
     glUniformMatrix4fv(

@@ -4,10 +4,10 @@
 void kengine_update(kwindow *w, float dt) {
     static float t = 0;
     t += 1 * dt;
-    printf("%f\n", t);
+    //printf("%f\n", t);
     if (!scene_has_tag(w->scene, "main")) return;
 
-    kengine_move_camera(w, cos(3*t) * 500, sin(10 *t) * 500 - 200);
+    kengine_move_camera(w, cos(1*t) * 100, sin(1 *t) * 100 - 200);
 
     for (int i = 0; i < w->scene->sprite_count; ++i) {
         ksprite *sprite = w->scene->sprites[i];

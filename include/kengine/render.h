@@ -3,6 +3,19 @@
 #include "core.h"
 #include "scene.h"
 
+#define TEXTURE_LIMIT 256
+
+typedef struct {
+    GLuint id;
+    const char *path;
+} ktexture;
+
+typedef struct {
+    ktexture* textures[TEXTURE_LIMIT];
+    int texture_count;
+
+} ktexture_manager;
+
 typedef struct {
     vec2 position;
     vec2 uv;

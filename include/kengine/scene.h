@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "core.h"
@@ -9,10 +8,6 @@
 
 typedef struct {
 
-} ktexture;
-
-typedef struct {
-
 } kcollider;
 
 typedef struct {
@@ -20,7 +15,7 @@ typedef struct {
     vec2 position;
     vec2 size;
     float rotation;
-    ktexture texture;
+    GLuint texture;
     kcollider collider;
 } ksprite;
 
