@@ -21,30 +21,30 @@ void scene_delete(kscene *scene) {
     free(scene);
 }
 
-ksprite* scene_create_sprite(kscene *scene, const char *tag) {
+kentity* scene_create_entity(kscene *scene, const char *tag) {
     if (!scene) return NULL;
-    if (scene->sprite_count + 1 >= SCENE_SPRITE_LIMIT) return NULL;
+    if (scene->entity_count + 1 >= SCENE_entity_LIMIT) return NULL;
 
-    ksprite *sprite = &scene->sprites[scene->sprite_count];
-    memset(sprite, 0, sizeof(ksprite));
+    kentity *entity = &scene->entities[scene->entity_count];
+    memset(entity, 0, sizeof(kentity));
 
-    sprite->tag = malloc(strlen(tag) + 1);
-    strcpy(sprite->tag, tag);
-    sprite->color = COLOR_WHITE;
+    entity->tag = malloc(strlen(tag) + 1);
+    strcpy(entity->tag, tag);
+    entity->render.color = COLOR_WHITE;
 
-    scene->sprite_count++;
+    scene->entity_count++;
 
-    sprite_make_rect(sprite, SPRITE_DEFAULT_WIDTH, SPRITE_DEFAULT_HEIGHT);
-    sprite_set_collider_rect(sprite, sprite->size.x, sprite->size.y);
+    entity_make_rect(entity, entity_DEFAULT_WIDTH, entity_DEFAULT_HEIGHT);
+    entity_set_collider_rect(entity, entity->transform.size.x, entity->transform.size.y);
 
-    return sprite;
+    return entity;
 }
 
-void scene_delete_sprite(kscene *scene, ksprite *sprite) {
-    for (int i = 0; i < scene->sprite_count; ++i) {
-        if (&scene->sprites[i] == sprite) {
-            scene->sprites[i] = scene->sprites[scene->sprite_count - 1];
-            scene->sprite_count--;
+void scene_delete_entity(kscene *scene, kentity *entity) {
+    for (int i = 0; i < scene->entity_count; ++i) {
+        if (&scene->entities[i] == entity) {
+            scene->entities[i] = scene->entities[scene->entity_count - 1];
+            scene->entity_count--;
             break;
         }
     }
@@ -54,31 +54,31 @@ bool scene_has_tag(kscene *scene, const char *tag) {
     return strcmp(scene->tag, tag) == 0 ? true : false;
 }
 
-bool sprite_has_tag(ksprite *sprite, const char *tag) {
-    return strcmp(sprite->tag, tag) == 0 ? true : false;
+bool entity_has_tag(kentity *entity, const char *tag) {
+    return strcmp(entity->tag, tag) == 0 ? true : false;
 }
 
-void sprite_make_circ(ksprite *sprite, float r) {
-    sprite->size.x = r * 2;
-    sprite->size.y = r * 2;
-    sprite_set_collider_circ(sprite, r);
+void entity_make_circ(kentity *entity, float r) {
+    entity->transform.size.x = r * 2;
+    entity->transform.size.y = r * 2;
+    entity_set_collider_circ(entity, r);
 }
-void sprite_make_rect(ksprite *sprite, float x, float y) {
-    sprite->size.x = x;
-    sprite->size.y = y;
-    sprite_set_collider_rect(sprite, x / 2, y / 2);
+void entity_make_rect(kentity *entity, float x, float y) {
+    entity->transform.size.x = x;
+    entity->transform.size.y = y;
+    entity_set_collider_rect(entity, x / 2, y / 2);
 }
-void sprite_set_collider_circ(ksprite *sprite, float radius) {
-    sprite->collider.type = COLLIDER_CIRCLE;
-    sprite->collider.circle.radius = radius;
+void entity_set_collider_circ(kentity *entity, float radius) {
+    entity->physics.collider.type = COLLIDER_CIRCLE;
+    entity->physics.collider.circle.radius = radius;
 }
-void sprite_set_collider_rect(ksprite *sprite, float width, float height) {
-    sprite->collider.type = COLLIDER_RECTANGLE;
-    sprite->collider.rect.half_size.x = width / 2;
-    sprite->collider.rect.half_size.y = height / 2;
+void entity_set_collider_rect(kentity *entity, float width, float height) {
+    entity->physics.collider.type = COLLIDER_RECTANGLE;
+    entity->physics.collider.rect.half_size.x = width / 2;
+    entity->physics.collider.rect.half_size.y = height / 2;
 }
-void sprite_set_position(ksprite *sprite, float x, float y, float z) {
-    sprite->position.x = x;
-    sprite->position.y = y;
-    sprite->position.z = z;
+void entity_set_position(kentity *entity, float x, float y, float depth) {
+    entity->transform.position.x = x;
+    entity->transform.position.y = y;
+    entity->transform.depth = depth;
 }

@@ -3,22 +3,38 @@
 #include "core.h"
 #include "collider.h"
 
-#define SCENE_SPRITE_LIMIT 256
+#define SCENE_entity_LIMIT 256
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080
 
-#define SPRITE_DEFAULT_WIDTH 256
-#define SPRITE_DEFAULT_HEIGHT 256
+#define entity_DEFAULT_WIDTH 256
+#define entity_DEFAULT_HEIGHT 256
+
+typedef struct {
+    vec2 size;
+    vec2 position;
+    float depth;
+    float rotation;
+} ktransform;
+
+typedef struct {
+    kcollider collider;
+    vec2 velocity;
+    vec2 force;
+    float mass;
+} kphysics;
+
+typedef struct {
+    GLuint texture;
+    kcolor color;
+} krender;
 
 typedef struct {
     char *tag;
-    vec3 position;
-    vec2 size;
-    float rotation;
-    GLuint texture;
-    kcollider collider;
-    kcolor color;
-} ksprite;
+    ktransform transform;
+    kphysics physics;
+    krender render;
+} kentity;
 
 typedef struct {
     vec3 position;
@@ -29,25 +45,25 @@ typedef struct {
 
 typedef struct {
     char *tag;
-    ksprite sprites[SCENE_SPRITE_LIMIT];
-    int sprite_count;
+    kentity entities[SCENE_entity_LIMIT];
+    int entity_count;
 
     kcamera camera;
-    vec3 cursor;
+    vec2 cursor;
 } kscene;
 
 kscene* scene_create(const char *tag);
 void scene_delete(kscene *scene);
 
-ksprite* scene_create_sprite(kscene *scene, const char *tag);
-void scene_delete_sprite(kscene *scene, ksprite *sprite);
+kentity* scene_create_entity(kscene *scene, const char *tag);
+void scene_delete_entity(kscene *scene, kentity *entity);
 
-void sprite_set_circ_radius(ksprite *sprite, float x, float y);
-void sprite_set_position(ksprite *sprite, float x, float y, float z);
-void sprite_make_circ(ksprite *sprite, float r);
-void sprite_make_rect(ksprite *sprite, float x, float y);
-void sprite_set_collider_circ(ksprite *sprite, float radius);
-void sprite_set_collider_rect(ksprite *sprite, float width, float height);
+void entity_set_circ_radius(kentity *entity, float x, float y);
+void entity_set_position(kentity *entity, float x, float y, float z);
+void entity_make_circ(kentity *entity, float r);
+void entity_make_rect(kentity *entity, float x, float y);
+void entity_set_collider_circ(kentity *entity, float radius);
+void entity_set_collider_rect(kentity *entity, float width, float height);
 
 bool scene_has_tag(kscene *scene, const char *tag);
-bool sprite_has_tag(ksprite *sprite, const char *tag);
+bool entity_has_tag(kentity *entity, const char *tag);

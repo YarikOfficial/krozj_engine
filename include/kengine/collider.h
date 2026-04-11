@@ -17,3 +17,5 @@ typedef struct {
 } kcollider;
 
 bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
+
+void collider_resolve(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);

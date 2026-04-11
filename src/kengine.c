@@ -63,22 +63,30 @@ int kengine_should_close() {
     return !kengine.running;
 }
 
-// SPRITES
-ksprite* kengine_create_sprite(kwindow *window, const char *path, const char *tag) {
+// entities
+
+bool kengine_point_inbound_rect(kentity *entity, vec2 v) {
+    return (v.x < entity->transform.position.x + entity->physics.collider.rect.half_size.x &&\
+        v.x > entity->transform.position.x - entity->physics.collider.rect.half_size.x &&\
+        v.y < entity->transform.position.y + entity->physics.collider.rect.half_size.x &&\
+        v.y > entity->transform.position.y - entity->physics.collider.rect.half_size.x);
+}
+
+kentity* kengine_create_entity(kwindow *window, const char *path, const char *tag) {
     window_pick(window);
-    ksprite *sprite = scene_create_sprite(window->scene, tag);
-    sprite->texture = render_load_texture(&window->texture_manager, path);
+    kentity *entity = scene_create_entity(window->scene, tag);
+    entity->render.texture = render_load_texture(&window->texture_manager, path);
 
-    return sprite;
+    return entity;
 }
 
-void kengine_delete_sprite(kwindow *window, ksprite *sprite) {
-    scene_delete_sprite(window->scene, sprite);
+void kengine_delete_entity(kwindow *window, kentity *entity) {
+    scene_delete_entity(window->scene, entity);
 }
 
-bool kengine_sprites_collide(ksprite *a, ksprite *b) {
-    return check_collide(&a->collider, &b->collider, 
-                        vec3_to_vec2(a->position), vec3_to_vec2(b->position));
+bool kengine_entities_collide(kentity *a, kentity *b) {
+    return check_collide(&a->physics.collider, &b->physics.collider, 
+                        a->transform.position, b->transform.position);
 }
 
 // SCENES & RENDER
@@ -112,7 +120,7 @@ void kengine_render(kwindow *w) {
     if (!w->scene) return;
 
     window_pick(w);
-    render_sprites(w->renderer, &w->texture_manager, w->scene->sprites, w->scene->sprite_count);
+    render_entities(w->renderer, &w->texture_manager, w->scene->entities, w->scene->entity_count);
 }
 
 // WINDOWS

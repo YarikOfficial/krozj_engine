@@ -9,38 +9,33 @@ void kengine_update(kwindow *w, float dt) {
 
     //kengine_move_camera(w, cos(1*t) * 100, sin(1 *t) * 100 - 200, 0);
 
-    ksprite *hero;
-    ksprite *villain;
-    for (int i = 0; i < w->scene->sprite_count; ++i) {
-        ksprite *sprite = &w->scene->sprites[i];
-        if (sprite_has_tag(sprite, "hero")) {
-            hero = sprite;
-        }
-        if (sprite_has_tag(sprite, "villain")) {
-            villain = sprite;
-        }
+    kentity *hero = NULL;
+    kentity *villain = NULL;
+    for (int i = 0; i < w->scene->entity_count; ++i) {
+        kentity *entity = &w->scene->entities[i];
+        if (entity_has_tag(entity, "hero"))
+            hero = entity;
+        if (entity_has_tag(entity, "villain"))
+            villain = entity;
     }
-    if (hero->position.y > -300)
-        hero->position.y -= 2000.0f * dt;
+
+    if (hero->transform.position.y > -300)
+        hero->transform.position.y -= 2000.0f * dt;
     else
-        hero->position.y = -300;
+        hero->transform.position.y = -300;
+
     if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
-        vec3 cur = w->scene->cursor;
-        vec3 pos = hero->position;
-        if (cur.x < pos.x + hero->size.x / 2 &&\
-            cur.x > pos.x - hero->size.x / 2 &&\
-            cur.y < pos.y + hero->size.y / 2 &&\
-            cur.y > pos.y - hero->size.y / 2)
-        hero->position = (vec3){w->scene->cursor.x, w->scene->cursor.y, hero->position.z};
+        vec2 cur = w->scene->cursor;
+        if (kengine_point_inbound_rect(hero, cur))
+            hero->transform.position = cur;
 
     }
-    bool c = check_collide(&hero->collider, &villain->collider, 
-                    vec3_to_vec2(hero->position), vec3_to_vec2(villain->position));
+    bool c = kengine_entities_collide(hero, villain);
 
     if (c)
-        villain->color = COLOR_RED;
+        villain->render.color = COLOR_RED;
     else
-        villain->color = COLOR_BLUE;
+        villain->render.color = COLOR_BLUE;
 }
 
 int main() {
@@ -48,19 +43,19 @@ int main() {
 
     kwindow *w = kengine_create_window("main", 640, 480);
 
-    // Sprites
-    ksprite *sprite = kengine_create_sprite(w, "textures/texture.png", "hero");
-    ksprite *sprite2 = kengine_create_sprite(w, "textures/texture.png", "ground");
-    ksprite *sprite3 = kengine_create_sprite(w, "textures/circle.png", "villain");
+    // entities
+    kentity *entity = kengine_create_entity(w, "textures/texture.png", "hero");
+    kentity *entity2 = kengine_create_entity(w, "textures/texture.png", "ground");
+    kentity *entity3 = kengine_create_entity(w, "textures/circle.png", "villain");
 
-    sprite2->color = COLOR_BLUE;
-    sprite_make_rect(sprite2, 2000, 200);
+    entity2->render.color = COLOR_BLUE;
+    entity_make_rect(entity2, 2000, 200);
 
-    sprite_make_circ(sprite3, 128);
+    entity_make_circ(entity3, 128);
 
-    sprite_set_position(sprite, 0, -300, 2);
-    sprite_set_position(sprite2, 0, -400, 1);
-    sprite_set_position(sprite3, 300, 100, 5);
+    entity_set_position(entity, 0, -300, 2);
+    entity_set_position(entity2, 0, -400, 1);
+    entity_set_position(entity3, 300, 100, 5);
 
     kengine_run();
     kengine_shutdown();

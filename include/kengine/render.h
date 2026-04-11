@@ -17,8 +17,8 @@ typedef struct {
 
 typedef struct {
     GLuint texture_id;
-    ksprite **sprites;
-    int sprite_count;
+    kentity **entities;
+    int entity_count;
 } kbatch;
 
 typedef struct {
@@ -42,4 +42,4 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path);
 
 void render_update_2Dmatrix(krenderer *renderer, vec2 size, vec3 position, float far, float near);
 
-void render_sprites(krenderer *renderer, ktexture_manager *texture_manager, ksprite *sprites, int sprite_count);
+void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kentity *entities, int entity_count);

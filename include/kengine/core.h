@@ -12,7 +12,6 @@
 typedef struct {
     float x;
     float y;
-    float z;
 } vec2;
 typedef struct {
     float x;
@@ -20,17 +19,17 @@ typedef struct {
     float z;
 } vec3;
 
-static vec2 vec2_add(vec2 a, vec2 b) {
+static inline vec2 vec2_add(vec2 a, vec2 b) {
     return (vec2){ a.x + b.x, a.y + b.y};
 }
-static vec2 vec2_sub(vec2 a, vec2 b) {
+static inline vec2 vec2_sub(vec2 a, vec2 b) {
     return (vec2){ a.x - b.x, a.y - b.y};
 }
-static float vec2_dot(vec2 a, vec2 b) {
+static inline float vec2_dot(vec2 a, vec2 b) {
     return a.x * b.x + a.y * b.y;
 }
 
-static vec2 vec3_to_vec2(vec3 from) {
+static inline vec2 vec3_to_vec2(vec3 from) {
     return (vec2){from.x, from.y};
 }
 

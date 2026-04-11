@@ -53,7 +53,34 @@ bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b) {
             c = check_rect_circ(b, a, pos_b, pos_a);
         else
             c = check_rect_circ(a, b, pos_a, pos_b);
-
     }
     return c;
+}
+
+static void resolve_rect_circ(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b) {
+
+}
+
+static void resolve_rect_rect(vec2 half_size_a, vec2 half_size_b, vec2 pos_a, vec2 pos_b) {
+
+}
+
+static void resolve_circ_circ(float r_a, float r_b, vec2 pos_a, vec2 pos_b) {
+
+}
+
+void collider_resolve(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b) {
+    if ((a->type == COLLIDER_CIRCLE) && (b->type == COLLIDER_CIRCLE)) {
+        resolve_circ_circ(a->circle.radius, b->circle.radius, pos_a, pos_b);
+
+    }
+    else if ((a->type == COLLIDER_RECTANGLE) && (b->type == COLLIDER_RECTANGLE)) {
+        resolve_rect_rect(a->rect.half_size, b->rect.half_size, pos_a, pos_b);
+    }
+    else {
+        if (a->type == COLLIDER_CIRCLE)
+            resolve_rect_circ(b, a, pos_b, pos_a);
+        else
+            resolve_rect_circ(a, b, pos_a, pos_b);
+    }
 }
