@@ -63,7 +63,7 @@ int kengine_should_close() {
     return !kengine.running;
 }
 
-// SCENES & RENDER
+// SPRITES
 ksprite* kengine_create_sprite(kwindow *window, const char *path, const char *tag) {
     window_pick(window);
     ksprite *sprite = scene_create_sprite(window->scene, tag);
@@ -76,6 +76,12 @@ void kengine_delete_sprite(kwindow *window, ksprite *sprite) {
     scene_delete_sprite(window->scene, sprite);
 }
 
+bool kengine_sprites_collide(ksprite *a, ksprite *b) {
+    return check_collide(&a->collider, &b->collider, 
+                        vec3_to_vec2(a->position), vec3_to_vec2(b->position));
+}
+
+// SCENES & RENDER
 void kengine_move_camera(kwindow *window, float x, float y, float z) {
     window->scene->camera.position = (vec3){x, y, z};
     render_update_2Dmatrix(window->renderer, 

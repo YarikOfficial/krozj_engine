@@ -9,7 +9,8 @@ SRCF = src/
 LIBF = lib/
 BUILDF = .build/
 
-SRCS = $(SRCF)test.c $(SRCF)window.c $(SRCF)render.c $(SRCF)kengine.c $(SRCF)scene.c \
+SRCS = $(SRCF)test.c $(SRCF)kengine.c $(SRCF)window.c \
+	   $(SRCF)render.c  $(SRCF)scene.c $(SRCF)collider.c \
 	   $(SRCF)glfw_callbacks.c $(SRCF)gl.c
 OBJS = $(patsubst $(SRCF)%.c,$(BUILDF)%.o,$(SRCS))
 

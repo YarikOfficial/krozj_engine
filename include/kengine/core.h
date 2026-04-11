@@ -20,6 +20,21 @@ typedef struct {
     float z;
 } vec3;
 
+static vec2 vec2_add(vec2 a, vec2 b) {
+    return (vec2){ a.x + b.x, a.y + b.y};
+}
+static vec2 vec2_sub(vec2 a, vec2 b) {
+    return (vec2){ a.x - b.x, a.y - b.y};
+}
+static float vec2_dot(vec2 a, vec2 b) {
+    return a.x * b.x + a.y * b.y;
+}
+
+static vec2 vec3_to_vec2(vec3 from) {
+    return (vec2){from.x, from.y};
+}
+
+
 typedef struct {
     float r;
     float g;
