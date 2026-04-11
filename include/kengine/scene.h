@@ -3,12 +3,12 @@
 #include "core.h"
 #include "collider.h"
 
-#define SCENE_entity_LIMIT 256
+#define SCENE_ENTITY_LIMIT 256
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080
 
-#define entity_DEFAULT_WIDTH 256
-#define entity_DEFAULT_HEIGHT 256
+#define ENTITY_DEFAULT_WIDTH 256
+#define ENTITY_DEFAULT_HEIGHT 256
 
 typedef struct {
     vec2 size;
@@ -22,6 +22,7 @@ typedef struct {
     vec2 velocity;
     vec2 force;
     float mass;
+    bool is_static;
 } kphysics;
 
 typedef struct {
@@ -45,7 +46,7 @@ typedef struct {
 
 typedef struct {
     char *tag;
-    kentity entities[SCENE_entity_LIMIT];
+    kentity entities[SCENE_ENTITY_LIMIT];
     int entity_count;
 
     kcamera camera;

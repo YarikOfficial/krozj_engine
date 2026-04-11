@@ -23,7 +23,7 @@ void scene_delete(kscene *scene) {
 
 kentity* scene_create_entity(kscene *scene, const char *tag) {
     if (!scene) return NULL;
-    if (scene->entity_count + 1 >= SCENE_entity_LIMIT) return NULL;
+    if (scene->entity_count + 1 >= SCENE_ENTITY_LIMIT) return NULL;
 
     kentity *entity = &scene->entities[scene->entity_count];
     memset(entity, 0, sizeof(kentity));
@@ -34,7 +34,7 @@ kentity* scene_create_entity(kscene *scene, const char *tag) {
 
     scene->entity_count++;
 
-    entity_make_rect(entity, entity_DEFAULT_WIDTH, entity_DEFAULT_HEIGHT);
+    entity_make_rect(entity, ENTITY_DEFAULT_WIDTH, ENTITY_DEFAULT_HEIGHT);
     entity_set_collider_rect(entity, entity->transform.size.x, entity->transform.size.y);
 
     return entity;

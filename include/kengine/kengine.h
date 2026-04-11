@@ -10,11 +10,15 @@
 #define OPENGL_VER_MAJ 3
 #define OPENGL_VER_MIN 3
 
+#define KENGINE_DEFAULT_GRAVITY 980
+
 typedef struct {
     bool running;
     bool vsync_on;
     kwindow* windows[WINDOWS_LIMIT];
     int window_count;
+
+    float gravity;
 } kengine_t;
 
 extern kengine_t kengine;

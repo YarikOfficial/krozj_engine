@@ -12,6 +12,7 @@ static double kengine_calc_dt();
 static void kengine_start_frame(kwindow *w);
 static void kengine_end_frame(kwindow *w);
 static void kengine_parse_mouse_pos(kwindow *window);
+static void kengine_physics_update(kwindow *window, float dt);
 
 // LIFECYCLE
 void kengine_init(bool vsync_on) {
@@ -27,6 +28,8 @@ void kengine_init(bool vsync_on) {
     kengine.running = true;
 
     kengine.vsync_on = vsync_on;
+
+    kengine.gravity = KENGINE_DEFAULT_GRAVITY;
 }
 
 void kengine_run() {
@@ -35,19 +38,14 @@ void kengine_run() {
 
         for (int i = 0; i < kengine.window_count; ++i) {
             kwindow *w = kengine.windows[i];
-            if (glfwGetWindowAttrib(w->handle, GLFW_ICONIFIED) ||
-                !glfwGetWindowAttrib(w->handle, GLFW_VISIBLE)) {
-                continue;
-            }
-
             if (glfwWindowShouldClose(w->handle)) {
                 kengine_destroy_window(w);
                 continue;
             }
             if (w->scene) kengine_parse_mouse_pos(w);
+            if (w->scene) kengine_physics_update(w, (float)kengine_calc_dt());
             kengine_start_frame(w);
-            float dt = (float)kengine_calc_dt();
-            if (w->scene) kengine_update(w, dt);
+            if (w->scene) kengine_update(w, (float)kengine_calc_dt());
             if (w->scene) kengine_render(w);
             kengine_end_frame(w);
         }
@@ -63,7 +61,31 @@ int kengine_should_close() {
     return !kengine.running;
 }
 
-// entities
+// PHYSICS
+
+static void kengine_physics_update(kwindow *window, float dt) {
+    kentity *entity = NULL;
+    for (int i = 0; i < window->scene->entity_count; ++i) {
+        entity = &window->scene->entities[i];
+
+        if (!entity->physics.is_static) {
+            entity->physics.force.y -= entity->physics.mass * kengine.gravity;
+
+            if (entity->physics.mass != 0) {
+                entity->physics.velocity.x += entity->physics.force.x / entity->physics.mass * dt;
+                entity->physics.velocity.y += entity->physics.force.y / entity->physics.mass * dt;
+            }
+
+            entity->transform.position.x += entity->physics.velocity.x * dt;
+            entity->transform.position.y += entity->physics.velocity.y * dt;
+
+            entity->physics.force = (vec2){ 0.0f, 0.0f };
+
+        }
+    }
+}
+
+// ENTITIES
 
 bool kengine_point_inbound_rect(kentity *entity, vec2 v) {
     return (v.x < entity->transform.position.x + entity->physics.collider.rect.half_size.x &&\
