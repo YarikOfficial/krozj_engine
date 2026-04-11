@@ -1,9 +1,6 @@
 #include <kengine/kengine.h>
 #include <kengine/glfw_callbacks.h>
 
-#include <string.h>
-#include <stdlib.h>
-
 kengine_t kengine;
 
 extern void kengine_update(kwindow *w, float dt);
@@ -64,10 +61,10 @@ int kengine_should_close() {
 // PHYSICS
 
 static void kengine_physics_update(kwindow *window, float dt) {
-    kentity *entity = NULL;
     for (int i = 0; i < window->scene->entity_count; ++i) {
-        entity = &window->scene->entities[i];
+        kentity *entity = &window->scene->entities[i];
 
+        // Считаем физические параметры объектов
         if (!entity->physics.is_static) {
             entity->physics.force.y -= entity->physics.mass * kengine.gravity;
 
@@ -80,7 +77,23 @@ static void kengine_physics_update(kwindow *window, float dt) {
             entity->transform.position.y += entity->physics.velocity.y * dt;
 
             entity->physics.force = (vec2){ 0.0f, 0.0f };
+        }
 
+    }
+    // Обнаруживаем и решаем коллизии
+    for (int a = 0; a < window->scene->entity_count - 1; ++a) {
+        for (int b = a + 1; b < window->scene->entity_count; ++b) {
+            kentity *entity_a = &window->scene->entities[a];
+            kentity *entity_b = &window->scene->entities[b];
+
+            if (check_collide(&entity_a->physics.collider, &entity_b->physics.collider, 
+                            entity_a->transform.position, entity_b->transform.position)) {
+                kcollision *collision = generate_collision_circ(entity_a, entity_b);
+                //printf("%f\n", collision->normal);
+
+                collider_resolve(collision);
+                free(collision);
+            }
         }
     }
 }

@@ -1,41 +1,11 @@
 #pragma once
 
 #include "core.h"
-#include "collider.h"
+#include "entity.h"
 
 #define SCENE_ENTITY_LIMIT 256
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080
-
-#define ENTITY_DEFAULT_WIDTH 256
-#define ENTITY_DEFAULT_HEIGHT 256
-
-typedef struct {
-    vec2 size;
-    vec2 position;
-    float depth;
-    float rotation;
-} ktransform;
-
-typedef struct {
-    kcollider collider;
-    vec2 velocity;
-    vec2 force;
-    float mass;
-    bool is_static;
-} kphysics;
-
-typedef struct {
-    GLuint texture;
-    kcolor color;
-} krender;
-
-typedef struct {
-    char *tag;
-    ktransform transform;
-    kphysics physics;
-    krender render;
-} kentity;
 
 typedef struct {
     vec3 position;

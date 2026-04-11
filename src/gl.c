@@ -17,7 +17,7 @@
 
 #endif /* GLAD_IMPL_UTIL_C_ */
 
-#ifdef __cplusplus
+#ifdef __cplusplufs
 extern "C" {
 #endif
 

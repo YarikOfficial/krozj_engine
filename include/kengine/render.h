@@ -5,29 +5,29 @@
 
 #define TEXTURE_LIMIT 256
 
-typedef struct {
+typedef struct ktexture {
     GLuint id;
     char *path;
 } ktexture;
 
-typedef struct {
+typedef struct ktexture_manager {
     ktexture textures[TEXTURE_LIMIT];
     int texture_count;
 } ktexture_manager;
 
-typedef struct {
+typedef struct kbatch {
     GLuint texture_id;
     kentity **entities;
     int entity_count;
 } kbatch;
 
-typedef struct {
+typedef struct kvertex {
     vec3 position;
     vec2 uv;
     kcolor color;
 } kvertex;
 
-typedef struct {
+typedef struct krenderer {
     GLuint vao;
     GLuint vbo;
     GLuint ebo;

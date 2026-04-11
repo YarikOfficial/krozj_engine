@@ -1,9 +1,6 @@
 #include <kengine/window.h>
 #include <kengine/glfw_callbacks.h>
 
-#include <stdlib.h>
-#include <string.h>
-
 kwindow* window_create(const char *title, int width, int height) {
     kwindow *w = calloc(1, sizeof(kwindow));
     w->handle = glfwCreateWindow(width, height, title, NULL, NULL); // Создаем окно

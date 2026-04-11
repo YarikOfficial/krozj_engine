@@ -17,7 +17,7 @@ typedef struct input_state {
     unsigned char mouse_buttons_released[GLFW_MOUSE_BUTTON_LAST + 1];
 } input_state;
 
-typedef struct {
+typedef struct kwindow {
     int width;
     int height;
 

@@ -1,5 +1,4 @@
 #include <kengine/kengine.h>
-#include <math.h>
 
 void kengine_update(kwindow *w, float dt) {
     static float t = 0;
@@ -12,7 +11,7 @@ void kengine_update(kwindow *w, float dt) {
     //printf("%f\n", t);
     if (!scene_has_tag(w->scene, "main")) return;
 
-    //kengine_move_camera(w, cos(1*t) * 100, sin(1 *t) * 100 - 200, 0);
+    //kengine_move_camera(w, cos(30*t) * 100, sin(30*t) * 100 - 200, 0);
 
     kentity *hero = NULL;
     kentity *villain = NULL;
@@ -24,20 +23,16 @@ void kengine_update(kwindow *w, float dt) {
             villain = entity;
     }
 
-    if (hero->transform.position.y <= -300)
-        hero->transform.position.y = -300;
-
     if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT] &&
         !w->input.mouse_buttons_released[GLFW_MOUSE_BUTTON_LEFT]) {
-        if (kengine_point_inbound_rect(hero, cur)) {
             hero->transform.position = cur;
             hero->physics.velocity.y = 0.0f;
+        if (kengine_point_inbound_rect(hero, cur)) {
         }
 
     }
     if (w->input.mouse_buttons_released[GLFW_MOUSE_BUTTON_LEFT]) {
-        printf("%f %f\n", deriv.x * 1000, deriv.y);
-        hero->physics.velocity = vec2_mul(deriv, 50000000);
+        hero->physics.velocity = vec2_mul(deriv, 80000000);
     }
 
     bool c = kengine_entities_collide(hero, villain);
@@ -54,17 +49,25 @@ int main() {
     kwindow *w = kengine_create_window("main", 640, 480);
 
     // entities
-    kentity *entity = kengine_create_entity(w, "textures/texture.png", "hero");
-    kentity *entity2 = kengine_create_entity(w, "textures/texture.png", "ground");
+    kentity *entity = kengine_create_entity(w, "textures/circle.png", "hero");
+    kentity *entity2 = kengine_create_entity(w, "textures/circle.png", "ground");
     kentity *entity3 = kengine_create_entity(w, "textures/circle.png", "villain");
-    entity->physics.mass = 1000.0f;
+    entity->physics.material.restitution = 0.8f;
+    entity2->physics.material.restitution = 0.8f;
+    entity3->physics.material.restitution = 0.8f;
+    entity->physics.mass = 100.0f;
+    entity2->physics.mass = 100.0f;
+    entity3->physics.mass = 100.0f;
+    entity2->physics.is_static = true;
+    entity3->physics.is_static = true;
 
     entity2->render.color = COLOR_BLUE;
-    entity_make_rect(entity2, 2000, 200);
+    entity_make_circ(entity2, 200);
 
     entity_make_circ(entity3, 128);
+    entity_make_circ(entity, 128);
 
-    entity_set_position(entity, 0, -300, 2);
+    entity_set_position(entity, 0, 0, 2);
     entity_set_position(entity2, 0, -400, 1);
     entity_set_position(entity3, 300, 100, 5);
 

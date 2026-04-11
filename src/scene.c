@@ -1,8 +1,5 @@
 #include <kengine/scene.h>
 
-#include <stdlib.h>
-#include <string.h>
-
 kscene* scene_create(const char *tag) {
     kscene *scene = calloc(1, sizeof(kscene));
     scene->camera.size = (vec2){CAMERA_DEFAULT_WIDTH, CAMERA_DEFAULT_HEIGHT};

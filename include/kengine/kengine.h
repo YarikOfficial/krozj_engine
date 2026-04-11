@@ -4,6 +4,7 @@
 #include "window.h"
 #include "render.h"
 #include "scene.h"
+#include "collision.h"
 
 #define WINDOWS_LIMIT 256
 #define SCENES_LIMIT 256
@@ -12,7 +13,7 @@
 
 #define KENGINE_DEFAULT_GRAVITY 980
 
-typedef struct {
+typedef struct kengine_t {
     bool running;
     bool vsync_on;
     kwindow* windows[WINDOWS_LIMIT];
