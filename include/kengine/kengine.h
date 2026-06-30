@@ -6,6 +6,7 @@
 #include "scene.h"
 #include "collision.h"
 
+#define COLLISIONS_LIMIT 256
 #define WINDOWS_LIMIT 256
 #define SCENES_LIMIT 256
 #define OPENGL_VER_MAJ 3

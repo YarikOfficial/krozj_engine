@@ -59,41 +59,56 @@ int kengine_should_close() {
 // PHYSICS
 
 static void kengine_physics_update(kwindow *window, float dt) {
-    for (int i = 0; i < window->scene->entity_count; ++i) {
-        kentity entity = &window->scene->entities[i];
+    kecs *ecs = &window->scene->ecs;
+    for (kentity p = 0; p < ecs->physics_count; ++p) {
+        kphysics *entity_physics = &ecs->physics[p];
+
+        if (entity_physics->is_static) continue;
 
         // Считаем физические параметры объектов
-        if (!entity->physics.is_static) {
-            entity->physics.force.y -= entity->physics.mass * kengine.gravity;
+        entity_physics->force.y -= entity_physics->mass * kengine.gravity;
 
-            if (entity->physics.mass != 0) {
-                entity->physics.velocity.x += entity->physics.force.x / entity->physics.mass * dt;
-                entity->physics.velocity.y += entity->physics.force.y / entity->physics.mass * dt;
-            }
-
-            entity->transform.position.x += entity->physics.velocity.x * dt;
-            entity->transform.position.y += entity->physics.velocity.y * dt;
-
-            entity->physics.force = (vec2){ 0.0f, 0.0f };
+        if (entity_physics->mass != 0) {
+            entity_physics->velocity.x += entity_physics->force.x / entity_physics->mass * dt;
+            entity_physics->velocity.y += entity_physics->force.y / entity_physics->mass * dt;
         }
 
+        kentity entity = ecs->physics_to_entity[p];
+        ktransform *entity_transform = entity_get_transform(ecs, entity);
+        if (entity_transform) {
+            entity_transform->position.x += entity_physics->velocity.x * dt;
+            entity_transform->position.y += entity_physics->velocity.y * dt;
+        }
+
+        entity_physics->force = (vec2){ 0.0f, 0.0f };
     }
     // Обнаруживаем и решаем коллизии
-    kcollision* collisions[256];
+    kcollision collisions[COLLISIONS_LIMIT];
     int collision_count = 0;
 
     // Находим коллизии
-    for (int a = 0; a < window->scene->entity_count - 1; ++a) {
-        for (int b = a + 1; b < window->scene->entity_count; ++b) {
-            kentity entity_a = &window->scene->entities[a];
-            kentity entity_b = &window->scene->entities[b];
+    bool limit_reached = false;
+    for (kentity pa = 0; pa + 1 < ecs->collider_count && !limit_reached; ++pa)
+    for (kentity pb = pa + 1; pb < ecs->collider_count && !limit_reached; ++pb) {
+        kcollider *collider_a = &ecs->collider[pa];
+        kcollider *collider_b = &ecs->collider[pb];
 
-            if (check_collide(&entity_a->physics.collider, &entity_b->physics.collider, 
-                               entity_a->transform.position, entity_b->transform.position)) {
-                kcollision *collision = generate_collision(entity_a, entity_b);
-                collisions[collision_count++] = collision;
-            }
+        kentity entity_a = ecs->collider_to_entity[pa];
+        kentity entity_b = ecs->collider_to_entity[pb];
+
+        ktransform *transform_a = entity_get_transform(ecs, entity_a);
+        ktransform *transform_b = entity_get_transform(ecs, entity_b);
+        if (!transform_a || !transform_b) continue;
+
+        if (check_collide(collider_a, collider_b, transform_a->position, transform_b->position)) {
+            collisions[collision_count].a = entity_a;
+            collisions[collision_count].b = entity_b;
+            collisions[collision_count].ecs = ecs;
+            generate_collision(&collisions[collision_count]);
+            collision_count++;
         }
+
+        if (collision_count >= COLLISIONS_LIMIT) { limit_reached = true; }
     }
     // Решаем импульс
     for (int iter = 0; iter < 3; ++iter)
@@ -112,17 +127,25 @@ static void kengine_physics_update(kwindow *window, float dt) {
 
 // ENTITIES
 
-bool kengine_point_inbound_rect(kentity entity, vec2 v) {
-    return (v.x < entity->transform.position.x + entity->physics.collider.rect.half_size.x &&\
-        v.x > entity->transform.position.x - entity->physics.collider.rect.half_size.x &&\
-        v.y < entity->transform.position.y + entity->physics.collider.rect.half_size.x &&\
-        v.y > entity->transform.position.y - entity->physics.collider.rect.half_size.x);
+bool kengine_point_inbound_rect(kwindow *window, kentity entity, vec2 v) {
+    kecs *ecs = &window->scene->ecs;
+    ktransform *transform = entity_get_transform(ecs, entity);
+    kcollider *collider = entity_get_collider(ecs, entity);
+
+    return (v.x < transform->position.x + collider->rect.half_size.x &&\
+        v.x > transform->position.x - collider->rect.half_size.x &&\
+        v.y < transform->position.y + collider->rect.half_size.x &&\
+        v.y > transform->position.y - collider->rect.half_size.x);
 }
 
 kentity kengine_create_entity(kwindow *window, const char *path, const char *tag) {
     window_pick(window);
+
     kentity entity = scene_create_entity(window->scene, tag);
-    entity->render.texture = render_load_texture(&window->texture_manager, path);
+    kecs *ecs = &window->scene->ecs;
+    krender *render = entity_get_render(ecs, entity);
+
+    render->texture = render_load_texture(&window->texture_manager, path);
 
     return entity;
 }
@@ -131,9 +154,15 @@ void kengine_delete_entity(kwindow *window, kentity entity) {
     scene_delete_entity(window->scene, entity);
 }
 
-bool kengine_entities_collide(kentity a, kentity b) {
-    return check_collide(&a->physics.collider, &b->physics.collider, 
-                        a->transform.position, b->transform.position);
+bool kengine_entities_collide(kwindow *window, kentity a, kentity b) {
+    kecs *ecs = &window->scene->ecs;
+    kcollider *collider_a = entity_get_collider(ecs, a);
+    kcollider *collider_b = entity_get_collider(ecs, b);
+    ktransform *transform_a = entity_get_transform(ecs, a);
+    ktransform *transform_b = entity_get_transform(ecs, b);
+
+    return check_collide(collider_a, collider_b, 
+                        transform_a->position, transform_b->position);
 }
 
 // SCENES & RENDER
@@ -167,7 +196,7 @@ void kengine_render(kwindow *w) {
     if (!w->scene) return;
 
     window_pick(w);
-    render_entities(w->renderer, &w->texture_manager, w->scene->entities, w->scene->entity_count);
+    render_entities(w->renderer, &w->texture_manager, &w->scene->ecs, w->scene->ecs.entity_count);
 }
 
 // WINDOWS

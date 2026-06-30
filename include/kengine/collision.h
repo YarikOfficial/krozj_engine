@@ -4,6 +4,7 @@
 #include "entity.h"
 
 typedef struct {
+    kecs *ecs;
     kentity a;
     kentity b;
     vec2 normal;
@@ -13,7 +14,7 @@ typedef struct {
 
 bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
 
-kcollision* generate_collision(kentity a, kentity b);
+void generate_collision(kcollision *collision);
 
 void collision_solve_impulse(kcollision *collision);
 void collision_solve_positon(kcollision *collision);

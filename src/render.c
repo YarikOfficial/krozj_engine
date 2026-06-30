@@ -45,7 +45,7 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-static void build_from_entities(kentity *entity, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
+static void build_from_transforms(kentity *entity, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
@@ -151,18 +151,19 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) 
     return t;
 }
 
-void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kentity entities, int entity_count) {
+void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kecs *ecs, uint32_t entity_count) {
     // Пройти по спрайтам и разделить по текстурам
     kbatch batches[TEXTURE_LIMIT] = {};
     for (int i = 0; i < texture_manager->texture_count; ++i) {
-        batches[i].entities = malloc(entity_count * sizeof(kentity));
+        batches[i].entities = malloc(entity_count * sizeof(ktransform));
         batches[i].entity_count = 0;
         batches[i].texture_id = texture_manager->textures[i].id;
 
-        for (int j = 0; j < entity_count; ++j) {
+        for (int r = 0; r < entity_count; ++r) {
             // Находим совпадение с текстурой из менеджера
-            if (texture_manager->textures[i].id == entities[j].render.texture) {
-                batches[i].entities[batches[i].entity_count++] = &entities[j];
+            if (texture_manager->textures[i].id == ecs->render[r].texture) {
+                kentity entity = ecs->render_to_entity[r];
+                batches[i].entities[batches[i].entity_count++] = entity;
             }
         }
     }
@@ -176,7 +177,7 @@ void render_entities(krenderer *renderer, ktexture_manager *texture_manager, ken
         unsigned int vertex_count = 0;
         unsigned int index_count = 0;
 
-        build_from_entities(batches[i].entities, batches[i].entity_count, vertices, indices, &index_count, &vertex_count);
+        build_from_entities(ecs, batches[i].entities, batches[i].entity_count, vertices, indices, &index_count, &vertex_count);
 
         // Отрисовка с помощью программы
         glUseProgram(renderer->program);
@@ -214,43 +215,43 @@ void render_entities(krenderer *renderer, ktexture_manager *texture_manager, ken
     }
 }
 
-static void build_from_entities(kentity *entities, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
+static void build_from_entities(kecs *ecs, kentity *entities, int transform_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
     *vertex_count = 0;
     *index_count = 0;
     // Проходим по спрайтам сцены
-    for (int i = 0; i < entity_count; ++i) {
-        kentity entity = entities[i];
-
+    for (int i = 0; i < transform_count; ++i) {
+        ktransform *transform = entity_get_transform(ecs, entities[i]);
+        krender *render = entity_get_render(ecs, entities[i]);
         // Формируем вершины и треугольники из спрайтов
         // x0 y0
-        vertices[*vertex_count].position = (vec3){  entity->transform.position.x - 0.5f * entity->transform.size.x, 
-                                                    entity->transform.position.y - 0.5f * entity->transform.size.y,
-                                                    entity->transform.depth };
-        vertices[*vertex_count].color = entity->render.color;
+        vertices[*vertex_count].position = (vec3){  transform->position.x - 0.5f * transform->size.x, 
+                                                    transform->position.y - 0.5f * transform->size.y,
+                                                    transform->depth };
+        vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
         (*vertex_count)++;
         // x0 y1
-        vertices[*vertex_count].position = (vec3){  entity->transform.position.x - 0.5f * entity->transform.size.x, 
-                                                    entity->transform.position.y + 0.5f * entity->transform.size.y,
-                                                    entity->transform.depth };
+        vertices[*vertex_count].position = (vec3){  transform->position.x - 0.5f * transform->size.x, 
+                                                    transform->position.y + 0.5f * transform->size.y,
+                                                    transform->depth };
 
-        vertices[*vertex_count].color = entity->render.color;
+        vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
         (*vertex_count)++;
         // x1 y0
-        vertices[*vertex_count].position = (vec3){  entity->transform.position.x + 0.5f * entity->transform.size.x, 
-                                                    entity->transform.position.y - 0.5f * entity->transform.size.y,
-                                                    entity->transform.depth };
+        vertices[*vertex_count].position = (vec3){  transform->position.x + 0.5f * transform->size.x, 
+                                                    transform->position.y - 0.5f * transform->size.y,
+                                                    transform->depth };
 
-        vertices[*vertex_count].color = entity->render.color;
+        vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
         (*vertex_count)++;
         // x1 y1
-        vertices[*vertex_count].position = (vec3){  entity->transform.position.x + 0.5f * entity->transform.size.x, 
-                                                    entity->transform.position.y + 0.5f * entity->transform.size.y,
-                                                    entity->transform.depth };
+        vertices[*vertex_count].position = (vec3){  transform->position.x + 0.5f * transform->size.x, 
+                                                    transform->position.y + 0.5f * transform->size.y,
+                                                    transform->depth };
 
-        vertices[*vertex_count].color = entity->render.color;
+        vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 1.0f };
         (*vertex_count)++;
 
