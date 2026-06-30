@@ -45,7 +45,7 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-static void build_from_entities(kentity **entity, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
+static void build_from_entities(kentity *entity, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
@@ -151,11 +151,11 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) 
     return t;
 }
 
-void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kentity *entities, int entity_count) {
+void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kentity entities, int entity_count) {
     // Пройти по спрайтам и разделить по текстурам
     kbatch batches[TEXTURE_LIMIT] = {};
     for (int i = 0; i < texture_manager->texture_count; ++i) {
-        batches[i].entities = malloc(entity_count * sizeof(kentity*));
+        batches[i].entities = malloc(entity_count * sizeof(kentity));
         batches[i].entity_count = 0;
         batches[i].texture_id = texture_manager->textures[i].id;
 
@@ -214,12 +214,12 @@ void render_entities(krenderer *renderer, ktexture_manager *texture_manager, ken
     }
 }
 
-static void build_from_entities(kentity **entities, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
+static void build_from_entities(kentity *entities, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
     *vertex_count = 0;
     *index_count = 0;
     // Проходим по спрайтам сцены
     for (int i = 0; i < entity_count; ++i) {
-        kentity *entity = entities[i];
+        kentity entity = entities[i];
 
         // Формируем вершины и треугольники из спрайтов
         // x0 y0

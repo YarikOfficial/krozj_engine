@@ -54,7 +54,7 @@ bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b) {
     return c;
 }
 
-static kcollision* generate_collision_circ_circ(kentity *a, kentity *b) {
+static kcollision* generate_collision_circ_circ(kentity a, kentity b) {
     kcollision *collision = calloc(1, sizeof(kcollision));
 
     collision->a = a;
@@ -75,7 +75,7 @@ static kcollision* generate_collision_circ_circ(kentity *a, kentity *b) {
     return collision;
 }
 
-static kcollision* generate_collision_rect_rect(kentity *a, kentity *b) {
+static kcollision* generate_collision_rect_rect(kentity a, kentity b) {
     kcollision *collision = calloc(1, sizeof(kcollision));
     
     collision->a = a;
@@ -102,7 +102,7 @@ static kcollision* generate_collision_rect_rect(kentity *a, kentity *b) {
     return collision;
 }
 
-static kcollision* generate_collision_rect_circ(kentity *a, kentity *b) {
+static kcollision* generate_collision_rect_circ(kentity a, kentity b) {
     kcollision *collision = calloc(1, sizeof(kcollision));
 
     collision->a = a;
@@ -133,7 +133,7 @@ static kcollision* generate_collision_rect_circ(kentity *a, kentity *b) {
     return collision;
 }
 
-kcollision* generate_collision(kentity *a, kentity *b) {
+kcollision* generate_collision(kentity a, kentity b) {
     if (a->physics.collider.type == COLLIDER_CIRCLE && b->physics.collider.type == COLLIDER_CIRCLE)
         return generate_collision_circ_circ(a, b);
     else if (a->physics.collider.type == COLLIDER_RECTANGLE && b->physics.collider.type == COLLIDER_RECTANGLE)

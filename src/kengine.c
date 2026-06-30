@@ -60,7 +60,7 @@ int kengine_should_close() {
 
 static void kengine_physics_update(kwindow *window, float dt) {
     for (int i = 0; i < window->scene->entity_count; ++i) {
-        kentity *entity = &window->scene->entities[i];
+        kentity entity = &window->scene->entities[i];
 
         // Считаем физические параметры объектов
         if (!entity->physics.is_static) {
@@ -85,8 +85,8 @@ static void kengine_physics_update(kwindow *window, float dt) {
     // Находим коллизии
     for (int a = 0; a < window->scene->entity_count - 1; ++a) {
         for (int b = a + 1; b < window->scene->entity_count; ++b) {
-            kentity *entity_a = &window->scene->entities[a];
-            kentity *entity_b = &window->scene->entities[b];
+            kentity entity_a = &window->scene->entities[a];
+            kentity entity_b = &window->scene->entities[b];
 
             if (check_collide(&entity_a->physics.collider, &entity_b->physics.collider, 
                                entity_a->transform.position, entity_b->transform.position)) {
@@ -112,26 +112,26 @@ static void kengine_physics_update(kwindow *window, float dt) {
 
 // ENTITIES
 
-bool kengine_point_inbound_rect(kentity *entity, vec2 v) {
+bool kengine_point_inbound_rect(kentity entity, vec2 v) {
     return (v.x < entity->transform.position.x + entity->physics.collider.rect.half_size.x &&\
         v.x > entity->transform.position.x - entity->physics.collider.rect.half_size.x &&\
         v.y < entity->transform.position.y + entity->physics.collider.rect.half_size.x &&\
         v.y > entity->transform.position.y - entity->physics.collider.rect.half_size.x);
 }
 
-kentity* kengine_create_entity(kwindow *window, const char *path, const char *tag) {
+kentity kengine_create_entity(kwindow *window, const char *path, const char *tag) {
     window_pick(window);
-    kentity *entity = scene_create_entity(window->scene, tag);
+    kentity entity = scene_create_entity(window->scene, tag);
     entity->render.texture = render_load_texture(&window->texture_manager, path);
 
     return entity;
 }
 
-void kengine_delete_entity(kwindow *window, kentity *entity) {
+void kengine_delete_entity(kwindow *window, kentity entity) {
     scene_delete_entity(window->scene, entity);
 }
 
-bool kengine_entities_collide(kentity *a, kentity *b) {
+bool kengine_entities_collide(kentity a, kentity b) {
     return check_collide(&a->physics.collider, &b->physics.collider, 
                         a->transform.position, b->transform.position);
 }

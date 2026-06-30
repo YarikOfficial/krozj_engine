@@ -4,8 +4,8 @@
 #include "entity.h"
 
 typedef struct {
-    kentity *a;
-    kentity *b;
+    kentity a;
+    kentity b;
     vec2 normal;
     float penetration;
     float accumulatedImpulse;
@@ -13,7 +13,7 @@ typedef struct {
 
 bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
 
-kcollision* generate_collision(kentity *a, kentity *b);
+kcollision* generate_collision(kentity a, kentity b);
 
 void collision_solve_impulse(kcollision *collision);
 void collision_solve_positon(kcollision *collision);

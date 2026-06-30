@@ -5,7 +5,6 @@
 
 typedef struct kwindow kwindow;
 
-#define SCENE_ENTITY_LIMIT 256
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080
 
@@ -18,8 +17,8 @@ typedef struct {
 
 typedef struct {
     char *tag;
-    kentity entities[SCENE_ENTITY_LIMIT];
-    int entity_count;
+
+    kecs ecs;
 
     kcamera camera;
     vec2 cursor;
@@ -30,15 +29,15 @@ typedef struct {
 kscene* scene_create(const char *tag, void (*update)(kwindow *window, float dt));
 void scene_delete(kscene *scene);
 
-kentity* scene_create_entity(kscene *scene, const char *tag);
-void scene_delete_entity(kscene *scene, kentity *entity);
+kentity scene_create_entity(kscene *scene, const char *tag);
+void scene_delete_entity(kscene *scene, kentity entity);
 
-void entity_set_circ_radius(kentity *entity, float x, float y);
-void entity_set_position(kentity *entity, float x, float y, float z);
-void entity_make_circ(kentity *entity, float r);
-void entity_make_rect(kentity *entity, float x, float y);
-void entity_set_collider_circ(kentity *entity, float radius);
-void entity_set_collider_rect(kentity *entity, float width, float height);
+void entity_set_circ_radius(kentity entity, float x, float y);
+void entity_set_position(kentity entity, float x, float y, float z);
+void entity_make_circ(kentity entity, float r);
+void entity_make_rect(kentity entity, float x, float y);
+void entity_set_collider_circ(kentity entity, float radius);
+void entity_set_collider_rect(kentity entity, float width, float height);
 
 bool scene_has_tag(kscene *scene, const char *tag);
-bool entity_has_tag(kentity *entity, const char *tag);
+bool entity_has_tag(kentity entity, const char *tag);

@@ -20,11 +20,11 @@ void scene_delete(kscene *scene) {
     free(scene);
 }
 
-kentity* scene_create_entity(kscene *scene, const char *tag) {
+kentity scene_create_entity(kscene *scene, const char *tag) {
     if (!scene) return NULL;
     if (scene->entity_count + 1 >= SCENE_ENTITY_LIMIT) return NULL;
 
-    kentity *entity = &scene->entities[scene->entity_count];
+    kentity entity = &scene->entities[scene->entity_count];
     memset(entity, 0, sizeof(kentity));
 
     entity->tag = malloc(strlen(tag) + 1);
@@ -39,7 +39,7 @@ kentity* scene_create_entity(kscene *scene, const char *tag) {
     return entity;
 }
 
-void scene_delete_entity(kscene *scene, kentity *entity) {
+void scene_delete_entity(kscene *scene, kentity entity) {
     for (int i = 0; i < scene->entity_count; ++i) {
         if (&scene->entities[i] == entity) {
             scene->entities[i] = scene->entities[scene->entity_count - 1];
@@ -53,30 +53,30 @@ bool scene_has_tag(kscene *scene, const char *tag) {
     return strcmp(scene->tag, tag) == 0 ? true : false;
 }
 
-bool entity_has_tag(kentity *entity, const char *tag) {
+bool entity_has_tag(kentity entity, const char *tag) {
     return strcmp(entity->tag, tag) == 0 ? true : false;
 }
 
-void entity_make_circ(kentity *entity, float r) {
+void entity_make_circ(kentity entity, float r) {
     entity->transform.size.x = r * 2;
     entity->transform.size.y = r * 2;
     entity_set_collider_circ(entity, r);
 }
-void entity_make_rect(kentity *entity, float x, float y) {
+void entity_make_rect(kentity entity, float x, float y) {
     entity->transform.size.x = x;
     entity->transform.size.y = y;
     entity_set_collider_rect(entity, x, y);
 }
-void entity_set_collider_circ(kentity *entity, float radius) {
+void entity_set_collider_circ(kentity entity, float radius) {
     entity->physics.collider.type = COLLIDER_CIRCLE;
     entity->physics.collider.circle.radius = radius;
 }
-void entity_set_collider_rect(kentity *entity, float width, float height) {
+void entity_set_collider_rect(kentity entity, float width, float height) {
     entity->physics.collider.type = COLLIDER_RECTANGLE;
     entity->physics.collider.rect.half_size.x = width / 2;
     entity->physics.collider.rect.half_size.y = height / 2;
 }
-void entity_set_position(kentity *entity, float x, float y, float depth) {
+void entity_set_position(kentity entity, float x, float y, float depth) {
     entity->transform.position.x = x;
     entity->transform.position.y = y;
     entity->transform.depth = depth;
