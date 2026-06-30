@@ -54,59 +54,160 @@ bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b) {
     return c;
 }
 
-kcollision* generate_collision_circ(kentity *a, kentity *b) {
+static kcollision* generate_collision_circ_circ(kentity *a, kentity *b) {
     kcollision *collision = calloc(1, sizeof(kcollision));
 
     collision->a = a;
     collision->b = b;
 
     vec2 ab = vec2_sub(b->transform.position, a->transform.position);
-    float ab_dist = sqrt(ab.x * ab.x + ab.y * ab.y);
+    float ab_module = vec2_module(ab);
 
-    if (ab_dist > 0.0001f)
-        collision->normal = vec2_normalize(ab);
-    else
-        collision->normal = (vec2){1, 0};
+    if (ab_module > 0.0001f) collision->normal = vec2_normalize(ab);
+    else                     collision->normal = (vec2){1, 0};
 
     float r_a = a->physics.collider.circle.radius;
     float r_b = b->physics.collider.circle.radius;
-    collision->penetration = fmax(0, r_a + r_b - ab_dist);
+    collision->penetration = fmax(0, r_a + r_b - ab_module);
     
     collision->accumulatedImpulse = 0;
 
     return collision;
 }
 
-void collider_resolve(kcollision *collision) {
-    vec2 rel_vel = vec2_sub(collision->b->physics.velocity, 
-                            collision->a->physics.velocity);
-    float vel_along_normal = vec2_dot(rel_vel, collision->normal);
-    // Импульc
-    float j = 0;
-    float inv_mass_a = collision->a->physics.is_static || collision->a->physics.mass <= 0.0f ? 0.0f : 1.0f / collision->a->physics.mass;
-    float inv_mass_b = collision->b->physics.is_static || collision->b->physics.mass <= 0.0f ? 0.0f : 1.0f / collision->b->physics.mass;
-    if (vel_along_normal <= 0) {
-        // Упругость
-        float e = sqrt(collision->a->physics.material.restitution * 
-                        collision->b->physics.material.restitution);
-        j = -(1 + e) * vel_along_normal / (inv_mass_a + inv_mass_b);
+static kcollision* generate_collision_rect_rect(kentity *a, kentity *b) {
+    kcollision *collision = calloc(1, sizeof(kcollision));
+    
+    collision->a = a;
+    collision->b = b;
 
-        vec2 impulse = vec2_mul(collision->normal, j);
+    vec2 ab = vec2_sub(b->transform.position, a->transform.position);
+    vec2 absum = vec2_add(a->physics.collider.rect.half_size, b->physics.collider.rect.half_size);
+    vec2 overlap = vec2_sub(absum, (vec2){ fabs(ab.x), fabs(ab.y) });
 
-        collision->a->physics.velocity = vec2_sub(
-                                            collision->a->physics.velocity,
-                                            vec2_mul(impulse, inv_mass_a));
-        collision->b->physics.velocity = vec2_add(
-                                            collision->b->physics.velocity,
-                                            vec2_mul(impulse, inv_mass_b));
+    vec2 mtv = (vec2){ 0, 0 };
+    if (overlap.x < overlap.y) {
+        mtv.x = (ab.x >= 0) ? overlap.x : -overlap.x;
     }
-    float percent = 0.8f;
-    float slop = 0.01f;
-    float correction_mag = fmaxf(collision->penetration - slop, 0.0f) / (inv_mass_a + inv_mass_b) * percent;
-    vec2 correction = vec2_mul(collision->normal, correction_mag);
+    else {
+        mtv.y = (ab.y >= 0) ? overlap.y : -overlap.y;
+    }
+    
+    collision->normal = (overlap.x < overlap.y)
+                    ? (vec2){ (ab.x >= 0 ? 1 : -1), 0 }
+                    : (vec2){ 0, (ab.y >= 0 ? 1 : -1) };
+    collision->penetration = (overlap.x < overlap.y) ? overlap.x : overlap.y;
+    collision->accumulatedImpulse = 0;
 
-    if (!collision->a->physics.is_static)
-        collision->a->transform.position = vec2_sub(collision->a->transform.position, vec2_mul(correction, inv_mass_a));
-    if (!collision->b->physics.is_static)
-        collision->b->transform.position = vec2_add(collision->b->transform.position, vec2_mul(correction, inv_mass_b));
+    return collision;
+}
+
+static kcollision* generate_collision_rect_circ(kentity *a, kentity *b) {
+    kcollision *collision = calloc(1, sizeof(kcollision));
+
+    collision->a = a;
+    collision->b = b;
+
+    vec2 rect_pos = a->transform.position;
+    vec2 circ_pos = b->transform.position;
+
+    vec2 ab = vec2_sub(circ_pos, rect_pos);
+    vec2 half_size = a->physics.collider.rect.half_size;
+    float radius = b->physics.collider.circle.radius;
+
+    vec2 closest = {
+        clamp(ab.x, -half_size.x, half_size.x),
+        clamp(ab.y, -half_size.y, half_size.y)
+    };
+    vec2 from_closest = vec2_sub(ab, closest);
+    float dist = vec2_module(from_closest);
+
+    if (dist > 0.0001f) {
+        collision->normal = vec2_normalize(from_closest);
+        collision->penetration = radius - dist;
+    } else {
+        collision->normal = (vec2){1, 0};
+        collision->penetration = radius;
+    }
+
+    return collision;
+}
+
+kcollision* generate_collision(kentity *a, kentity *b) {
+    if (a->physics.collider.type == COLLIDER_CIRCLE && b->physics.collider.type == COLLIDER_CIRCLE)
+        return generate_collision_circ_circ(a, b);
+    else if (a->physics.collider.type == COLLIDER_RECTANGLE && b->physics.collider.type == COLLIDER_RECTANGLE)
+        return generate_collision_rect_rect(a, b);
+    else if (a->physics.collider.type == COLLIDER_CIRCLE && b->physics.collider.type == COLLIDER_RECTANGLE)
+        return generate_collision_rect_circ(b, a);
+    else if (a->physics.collider.type == COLLIDER_RECTANGLE && b->physics.collider.type == COLLIDER_CIRCLE)
+        return generate_collision_rect_circ(a, b);
+
+    return NULL;
+}
+
+void collision_solve_impulse(kcollision *c) {
+    // относительная скорость
+    vec2 rv = vec2_sub(c->b->physics.velocity, c->a->physics.velocity);
+
+    // нормальная скорость
+    float vn = vec2_dot(rv, c->normal);
+    if (vn > 0) return;
+
+    // массы
+    float ia = (c->a->physics.is_static || c->a->physics.mass <= 0) ? 0 : 1.0f / c->a->physics.mass;
+    float ib = (c->b->physics.is_static || c->b->physics.mass <= 0) ? 0 : 1.0f / c->b->physics.mass;
+    float im = ia + ib;
+    if (im <= 0) return;
+
+    // упругость
+    float e = fminf(c->a->physics.material.restitution,
+                    c->b->physics.material.restitution);
+
+    // импульс по нормали
+    float j = (-(1.0f + e) * vn) / im;
+    vec2 n_imp = vec2_mul(c->normal, j);
+
+    if (ia) c->a->physics.velocity = vec2_sub(c->a->physics.velocity, vec2_mul(n_imp, ia));
+    if (ib) c->b->physics.velocity = vec2_add(c->b->physics.velocity, vec2_mul(n_imp, ib));
+
+    // обновляем скорость после удара
+    rv = vec2_sub(c->b->physics.velocity, c->a->physics.velocity);
+
+    // касательная
+    vec2 t = vec2_sub(rv, vec2_mul(c->normal, vec2_dot(rv, c->normal)));
+    float tl = vec2_module(t);
+    if (tl < 0.0001f) return;
+    t = vec2_mul(t, 1.0f / tl);
+
+    // трение (Кулон)
+    float jt = -vec2_dot(rv, t);
+    jt /= im;
+
+    float mu = sqrtf(c->a->physics.material.friction *
+                     c->b->physics.material.friction);
+
+    float max_f = j * mu;
+    if (fabsf(jt) > max_f)
+        jt = (jt > 0 ? 1 : -1) * max_f;
+
+    vec2 f_imp = vec2_mul(t, jt);
+
+    if (ia) c->a->physics.velocity = vec2_sub(c->a->physics.velocity, vec2_mul(f_imp, ia));
+    if (ib) c->b->physics.velocity = vec2_add(c->b->physics.velocity, vec2_mul(f_imp, ib));
+}
+
+void collision_solve_positon(kcollision *c) {
+    // массы
+    float ia = (c->a->physics.is_static || c->a->physics.mass <= 0) ? 0 : 1.0f / c->a->physics.mass;
+    float ib = (c->b->physics.is_static || c->b->physics.mass <= 0) ? 0 : 1.0f / c->b->physics.mass;
+    float im = ia + ib;
+    if (im <= 0) return;
+
+    // коррекция проникновения
+    float corr = fmaxf(c->penetration - 0.01f, 0.0f) / im;
+    vec2 off = vec2_mul(c->normal, corr);
+
+    if (ia) c->a->transform.position = vec2_sub(c->a->transform.position, vec2_mul(off, ia));
+    if (ib) c->b->transform.position = vec2_add(c->b->transform.position, vec2_mul(off, ib));
 }

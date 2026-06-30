@@ -3,6 +3,8 @@
 #include "core.h"
 #include "entity.h"
 
+typedef struct kwindow kwindow;
+
 #define SCENE_ENTITY_LIMIT 256
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080
@@ -21,9 +23,11 @@ typedef struct {
 
     kcamera camera;
     vec2 cursor;
+
+    void (*update)(kwindow *window, float dt);
 } kscene;
 
-kscene* scene_create(const char *tag);
+kscene* scene_create(const char *tag, void (*update)(kwindow *window, float dt));
 void scene_delete(kscene *scene);
 
 kentity* scene_create_entity(kscene *scene, const char *tag);

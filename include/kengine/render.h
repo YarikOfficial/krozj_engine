@@ -8,6 +8,8 @@
 typedef struct ktexture {
     GLuint id;
     char *path;
+    int width;
+    int height;
 } ktexture;
 
 typedef struct ktexture_manager {

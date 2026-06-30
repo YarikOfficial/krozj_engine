@@ -1,6 +1,6 @@
 #include <kengine/scene.h>
 
-kscene* scene_create(const char *tag) {
+kscene* scene_create(const char *tag, void (*update)(kwindow *window, float dt)) {
     kscene *scene = calloc(1, sizeof(kscene));
     scene->camera.size = (vec2){CAMERA_DEFAULT_WIDTH, CAMERA_DEFAULT_HEIGHT};
     scene->camera.far = 1000.0f;
@@ -8,6 +8,8 @@ kscene* scene_create(const char *tag) {
 
     scene->tag = malloc(strlen(tag) + 1);
     strcpy(scene->tag, tag);
+
+    scene->update = update;
 
     return scene;
 }
@@ -63,7 +65,7 @@ void entity_make_circ(kentity *entity, float r) {
 void entity_make_rect(kentity *entity, float x, float y) {
     entity->transform.size.x = x;
     entity->transform.size.y = y;
-    entity_set_collider_rect(entity, x / 2, y / 2);
+    entity_set_collider_rect(entity, x, y);
 }
 void entity_set_collider_circ(kentity *entity, float radius) {
     entity->physics.collider.type = COLLIDER_CIRCLE;

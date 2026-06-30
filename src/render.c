@@ -140,9 +140,12 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) 
     stbi_image_free(data);
 
     // Добавляем запись в менеджер
-    texture_manager->textures[texture_manager->texture_count].id = t;
-    texture_manager->textures[texture_manager->texture_count].path = malloc(strlen(path) + 1);
-    strcpy(texture_manager->textures[texture_manager->texture_count].path, path);
+    ktexture *texture = &texture_manager->textures[texture_manager->texture_count];
+    texture->width = width;
+    texture->height = height;
+    texture->id = t;
+    texture->path = malloc(strlen(path) + 1);
+    strcpy(texture->path, path);
     texture_manager->texture_count++;
 
     return t;

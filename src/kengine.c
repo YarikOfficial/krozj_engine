@@ -3,8 +3,6 @@
 
 kengine_t kengine;
 
-extern void kengine_update(kwindow *w, float dt);
-
 static double kengine_calc_dt();
 static void kengine_start_frame(kwindow *w);
 static void kengine_end_frame(kwindow *w);
@@ -42,7 +40,7 @@ void kengine_run() {
             if (w->scene) kengine_parse_mouse_pos(w);
             if (w->scene) kengine_physics_update(w, (float)kengine_calc_dt());
             kengine_start_frame(w);
-            if (w->scene) kengine_update(w, (float)kengine_calc_dt());
+            if (w->scene) w->scene->update(w, (float)kengine_calc_dt());
             if (w->scene) kengine_render(w);
             kengine_end_frame(w);
         }
@@ -81,20 +79,34 @@ static void kengine_physics_update(kwindow *window, float dt) {
 
     }
     // Обнаруживаем и решаем коллизии
+    kcollision* collisions[256];
+    int collision_count = 0;
+
+    // Находим коллизии
     for (int a = 0; a < window->scene->entity_count - 1; ++a) {
         for (int b = a + 1; b < window->scene->entity_count; ++b) {
             kentity *entity_a = &window->scene->entities[a];
             kentity *entity_b = &window->scene->entities[b];
 
             if (check_collide(&entity_a->physics.collider, &entity_b->physics.collider, 
-                            entity_a->transform.position, entity_b->transform.position)) {
-                kcollision *collision = generate_collision_circ(entity_a, entity_b);
-                //printf("%f\n", collision->normal);
-
-                collider_resolve(collision);
-                free(collision);
+                               entity_a->transform.position, entity_b->transform.position)) {
+                kcollision *collision = generate_collision(entity_a, entity_b);
+                collisions[collision_count++] = collision;
             }
         }
+    }
+    // Решаем импульс
+    for (int iter = 0; iter < 3; ++iter)
+    for (int i = 0; i < collision_count; ++i) {
+        collision_solve_impulse(collisions[i]);
+    }
+    // Решаем позицию
+    for (int i = 0; i < collision_count; ++i) {
+        collision_solve_positon(collisions[i]);
+    }
+
+    for (int i = 0; i < collision_count; ++i) {
+        free(collisions[i]);
     }
 }
 
@@ -159,14 +171,14 @@ void kengine_render(kwindow *w) {
 }
 
 // WINDOWS
-kwindow* kengine_create_window(const char *title, int width, int height) {
+kwindow* kengine_create_window(const char *title, int width, int height, void (*update)(kwindow *window, float dt)) {
     if (kengine.window_count + 1 >= WINDOWS_LIMIT) return NULL;
 
     kwindow *w = window_create(title, width, height);
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
     kengine.windows[kengine.window_count++] = w;
 
-    kscene *scene = scene_create(title);
+    kscene *scene = scene_create(title, update);
     kengine_attach_scene_to_window(w, scene);
 
     return w;

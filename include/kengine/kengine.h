@@ -32,7 +32,7 @@ void kengine_shutdown();
 
 int kengine_should_close();
 
-kwindow* kengine_create_window(const char *title, int width, int height);
+kwindow* kengine_create_window(const char *title, int width, int height, void (*update)(kwindow *window, float dt));
 void kengine_destroy_window(kwindow *w);
 void kengine_destroy_all_windows();
 

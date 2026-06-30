@@ -13,6 +13,8 @@ typedef struct {
 
 bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
 
-kcollision* generate_collision_circ(kentity *a, kentity *b);
+kcollision* generate_collision(kentity *a, kentity *b);
 
+void collision_solve_impulse(kcollision *collision);
+void collision_solve_positon(kcollision *collision);
 void collider_resolve(kcollision *collision);
