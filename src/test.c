@@ -1,8 +1,11 @@
 #include <kengine/kengine.h>
-
+kentity hero;
+kentity ground;
+kentity villain;
 void main_update(kwindow *w, float dt) {
     static float t = 0;
     t += 1 * dt;
+    printf("time %f dt %f\n", t, dt);
 
     static vec2 cur_prev = (vec2){0, 0};
     vec2 cur = w->scene->cursor;
@@ -10,12 +13,17 @@ void main_update(kwindow *w, float dt) {
     vec2 deriv = vec2_mul(dcur, dt);
     cur_prev = cur;
 
-    kentity hero = 0;
-    kentity villain = 0;
     kecs *ecs = &w->scene->ecs;
 
+    if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
+        ecs->transform[ecs->entity_to_transform[hero]].position = w->scene->cursor;
+    }
+    if (w->input.mouse_buttons_pressed[GLFW_MOUSE_BUTTON_RIGHT]) {
+        kengine_move_camera(w, w->scene->cursor.x, w->scene->cursor.y, w->scene->camera.position.z);
+    }
+
     if (w->input.mouse_buttons_released[GLFW_MOUSE_BUTTON_LEFT]) {
-        ecs->physics[ecs->entity_to_render[hero]].velocity = vec2_mul(deriv, 80000000/5);
+        ecs->physics[ecs->entity_to_physics[hero]].velocity = vec2_mul(deriv, 80000000/10);
     }
 
     if (kengine_entities_collide(w, hero, villain))
@@ -31,30 +39,30 @@ int main() {
     kecs *ecs = &w->scene->ecs;
 
     // entities
-    kentity entity1 = kengine_create_entity(w, "textures/texture.png", "hero");
-    kentity entity2 = kengine_create_entity(w, "textures/texture.png", "ground");
-    kentity entity3 = kengine_create_entity(w, "textures/texture.png", "villain");
-    ecs->material[ecs->entity_to_material[entity1]].restitution = 0.3f;
-    ecs->material[ecs->entity_to_material[entity2]].restitution = 0.3f;
-    ecs->material[ecs->entity_to_material[entity3]].restitution = 0.3f;
-    ecs->physics[ecs->entity_to_physics[entity1]].mass = 100.0f;
-    ecs->physics[ecs->entity_to_physics[entity2]].mass = 100.0f;
-    ecs->physics[ecs->entity_to_physics[entity3]].mass = 100.0f;
-    ecs->material[ecs->entity_to_material[entity1]].friction = 0.3f;
-    ecs->material[ecs->entity_to_material[entity2]].friction = 0.3f;
-    ecs->material[ecs->entity_to_material[entity3]].friction = 0.3f;
-    ecs->physics[ecs->entity_to_physics[entity2]].is_static = true;
-    ecs->physics[ecs->entity_to_physics[entity3]].is_static = true;
+    hero = kengine_create_entity(w, "textures/texture.png", "hero");
+    ground = kengine_create_entity(w, "textures/texture.png", "ground");
+    villain = kengine_create_entity(w, "textures/texture.png", "villain");
+    ecs->material[ecs->entity_to_material[hero]].restitution = 0.3f;
+    ecs->material[ecs->entity_to_material[ground]].restitution = 0.3f;
+    ecs->material[ecs->entity_to_material[villain]].restitution = 0.3f;
+    ecs->physics[ecs->entity_to_physics[hero]].mass = 100.0f;
+    ecs->physics[ecs->entity_to_physics[ground]].mass = 100.0f;
+    ecs->physics[ecs->entity_to_physics[villain]].mass = 100.0f;
+    ecs->material[ecs->entity_to_material[hero]].friction = 0.3f;
+    ecs->material[ecs->entity_to_material[ground]].friction = 0.3f;
+    ecs->material[ecs->entity_to_material[villain]].friction = 0.3f;
+    ecs->physics[ecs->entity_to_physics[ground]].is_static = true;
+    ecs->physics[ecs->entity_to_physics[villain]].is_static = true;
 
-    ecs->render[ecs->entity_to_render[entity2]].color = COLOR_BLUE;
-    entity_make_rect(w, entity2, 2000, 200);
+    ecs->render[ecs->entity_to_render[ground]].color = COLOR_BLUE;
+    entity_make_rect(w, ground, 100000, 200);
 
-    entity_make_rect(w, entity3, 128, 128);
-    entity_make_rect(w, entity1, 128, 128);
+    entity_make_rect(w, villain, 128, 128);
+    entity_make_rect(w, hero, 128, 128);
 
-    entity_set_position(w, entity1, 0, 0, 2);
-    entity_set_position(w, entity2, 0, -400, 1);
-    entity_set_position(w, entity3, 300, 100, 5);
+    entity_set_position(w, hero, 0, 0, 2);
+    entity_set_position(w, ground, 0, -400, 1);
+    entity_set_position(w, villain, 300, 100, 5);
 
     kentity entity4 = kengine_create_entity(w, "textures/texture.png", "NULL");
     ecs->material[ecs->entity_to_material[entity4]].restitution = 0.3f;
