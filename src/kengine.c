@@ -3,7 +3,7 @@
 
 kengine_t kengine;
 
-static double kengine_calc_dt();
+static double kengine_calc_dt(double *last);
 static void kengine_start_frame(kwindow *w);
 static void kengine_end_frame(kwindow *w);
 static void kengine_parse_mouse_pos(kwindow *window);
@@ -38,9 +38,9 @@ void kengine_run() {
                 continue;
             }
             if (w->scene) kengine_parse_mouse_pos(w);
-            if (w->scene) kengine_physics_update(w, (float)kengine_calc_dt());
+            if (w->scene) kengine_physics_update(w, (float)kengine_calc_dt(&w->scene->physics_time));
             kengine_start_frame(w);
-            if (w->scene) w->scene->update(w, (float)kengine_calc_dt());
+            if (w->scene && w->scene->update) w->scene->update(w, (float)kengine_calc_dt(&w->scene->update_time));
             if (w->scene) kengine_render(w);
             kengine_end_frame(w);
         }
@@ -242,16 +242,14 @@ static void kengine_parse_mouse_pos(kwindow *window) {
     window->scene->cursor.y = window->scene->camera.position.y + ny * (window->scene->camera.size.y * 0.5);
 }
 
-static double kengine_calc_dt() {
-    static double last = 0;
-
+static double kengine_calc_dt(double *last) {
     double now = glfwGetTime();
 
-    if (last == 0) last = now;
+    if (last == 0) *last = now;
 
-    double dt = (now - last);
+    double dt = (now - *last);
     
-    last = now;
+    *last = now;
     
     return dt;
 }

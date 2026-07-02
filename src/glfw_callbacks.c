@@ -1,5 +1,6 @@
 #include <kengine/glfw_callbacks.h>
 #include <kengine/window.h>
+#include <kengine/scene.h>
 
 #include <stdio.h>
 

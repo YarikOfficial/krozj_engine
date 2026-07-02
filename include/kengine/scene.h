@@ -23,6 +23,8 @@ typedef struct kscene {
     vec2 cursor;
 
     void (*update)(kwindow *window, float dt);
+    double update_time;
+    double physics_time;
 } kscene;
 
 kscene* scene_create(const char *tag, void (*update)(kwindow *window, float dt));

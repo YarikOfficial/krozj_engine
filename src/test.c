@@ -5,7 +5,7 @@ kentity villain;
 void main_update(kwindow *w, float dt) {
     static float t = 0;
     t += 1 * dt;
-    printf("time %f dt %f\n", t, dt);
+    printf("time %f fps %f\n", 1000.0 * t, 1.0 / dt);
 
     static vec2 cur_prev = (vec2){0, 0};
     vec2 cur = w->scene->cursor;
@@ -23,7 +23,7 @@ void main_update(kwindow *w, float dt) {
     }
 
     if (w->input.mouse_buttons_released[GLFW_MOUSE_BUTTON_LEFT]) {
-        ecs->physics[ecs->entity_to_physics[hero]].velocity = vec2_mul(deriv, 80000000/10);
+        ecs->physics[ecs->entity_to_physics[hero]].velocity = vec2_mul(deriv, 80000000/10000);
     }
 
     if (kengine_entities_collide(w, hero, villain))
@@ -31,6 +31,7 @@ void main_update(kwindow *w, float dt) {
     else
         ecs->render[ecs->entity_to_render[villain]].color = COLOR_BLUE;
 }
+
 
 int main() {
     kengine_init(true);
