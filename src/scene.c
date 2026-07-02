@@ -84,8 +84,12 @@ kentity scene_create_entity(kscene *scene, const char *tag) {
         ENTITY_DEFAULT_HEIGHT / 2.0f
     };
 
-    kmaterial m = {};
-    kphysics p = {};
+    kmaterial m = {0};
+    m.friction = 0.1f;
+    m.restitution = 0.1f;
+
+    kphysics p = {0};
+    p.mass = 100.0f;
 
     entity_add_transform(ecs, entity, t);
     entity_add_render(ecs, entity, r);

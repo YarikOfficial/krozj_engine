@@ -53,9 +53,7 @@ krenderer* render_init() {
     // Включаем полупрозрачность
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-    // Включаем тест на глубину
-    glEnable(GL_DEPTH_TEST);
+    glDisable(GL_DEPTH_TEST);
 
     // Генерируем шейдеры и загружаем программу
     GLuint v = compile_shader(GL_VERTEX_SHADER, "shaders/basic.vert");

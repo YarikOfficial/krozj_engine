@@ -88,13 +88,13 @@ static void kengine_physics_update(kwindow *window, float dt) {
 
     // Находим коллизии
     bool limit_reached = false;
-    for (kentity pa = 0; pa + 1 < ecs->collider_count && !limit_reached; ++pa)
-    for (kentity pb = pa + 1; pb < ecs->collider_count && !limit_reached; ++pb) {
-        kcollider *collider_a = &ecs->collider[pa];
-        kcollider *collider_b = &ecs->collider[pb];
+    for (kentity ca = 0; ca + 1 < ecs->collider_count && !limit_reached; ++ca)
+    for (kentity cb = ca + 1; cb < ecs->collider_count && !limit_reached; ++cb) {
+        kcollider *collider_a = &ecs->collider[ca];
+        kcollider *collider_b = &ecs->collider[cb];
 
-        kentity entity_a = ecs->collider_to_entity[pa];
-        kentity entity_b = ecs->collider_to_entity[pb];
+        kentity entity_a = ecs->collider_to_entity[ca];
+        kentity entity_b = ecs->collider_to_entity[cb];
 
         ktransform *transform_a = entity_get_transform(ecs, entity_a);
         ktransform *transform_b = entity_get_transform(ecs, entity_b);
@@ -108,7 +108,7 @@ static void kengine_physics_update(kwindow *window, float dt) {
             collision_count++;
         }
 
-        if (collision_count >= COLLISIONS_LIMIT) { limit_reached = true; }
+        if (collision_count >= COLLISIONS_LIMIT) { limit_reached = true; puts("LIMIT!!!"); }
     }
     // Решаем импульс
     for (int iter = 0; iter < 3; ++iter)

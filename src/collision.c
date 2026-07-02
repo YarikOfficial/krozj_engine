@@ -26,7 +26,7 @@ static bool check_rect_rect(vec2 half_size_a, vec2 half_size_b, vec2 pos_a, vec2
     vec2 d = vec2_sub(pos_a, pos_b);
     vec2 hs = vec2_add(half_size_a, half_size_b);
 
-    return (abs(d.x) <= hs.x) && (abs(d.y) <= hs.y);
+    return (fabs(d.x) <= hs.x) && (fabs(d.y) <= hs.y);
 }
 
 static bool check_circ_circ(float r_a, float r_b, vec2 pos_a, vec2 pos_b) {
@@ -105,6 +105,30 @@ static void generate_collision_rect_circ(kcollision *collision, kcollider *colli
     }
 }
 
+static void generate_collision_circ_rect(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
+    vec2 rect_pos = transform_b->position;
+    vec2 circ_pos = transform_a->position;
+
+    vec2 ab = vec2_sub(rect_pos, circ_pos);
+    vec2 half_size = collider_a->rect.half_size;
+    float radius = collider_b->circle.radius;
+
+    vec2 closest = {
+        clamp(ab.x, -half_size.x, half_size.x),
+        clamp(ab.y, -half_size.y, half_size.y)
+    };
+    vec2 from_closest = vec2_sub(ab, closest);
+    float dist = vec2_module(from_closest);
+
+    if (dist > 0.0001f) {
+        collision->normal = vec2_normalize(from_closest);
+        collision->penetration = radius - dist;
+    } else {
+        collision->normal = (vec2){1, 0};
+        collision->penetration = radius;
+    }
+}
+
 void generate_collision(kcollision *collision) {
     kcollider *collider_a = entity_get_collider(collision->ecs, collision->a);
     kcollider *collider_b = entity_get_collider(collision->ecs, collision->b);
@@ -116,7 +140,7 @@ void generate_collision(kcollision *collision) {
     else if (collider_a->type == COLLIDER_RECTANGLE && collider_b->type == COLLIDER_RECTANGLE)
         generate_collision_rect_rect(collision, collider_a, collider_b, transform_a, transform_b);
     else if (collider_a->type == COLLIDER_CIRCLE && collider_b->type == COLLIDER_RECTANGLE)
-        generate_collision_rect_circ(collision, collider_a, collider_b, transform_a, transform_b);
+        generate_collision_circ_rect(collision, collider_a, collider_b, transform_a, transform_b);
     else if (collider_a->type == COLLIDER_RECTANGLE && collider_b->type == COLLIDER_CIRCLE)
         generate_collision_rect_circ(collision, collider_a, collider_b, transform_a, transform_b);
 }
@@ -190,7 +214,7 @@ void collision_solve_positon(kcollision *c) {
     if (im <= 0) return;
 
     // коррекция проникновения
-    float corr = fmaxf(c->penetration - 0.01f, 0.0f) / im;
+    float corr = fmaxf(c->penetration - 0.01f, 0.0f) * 0.7f / im;
     vec2 off = vec2_mul(c->normal, corr);
 
     if (ia) transform_a->position = vec2_sub(transform_a->position, vec2_mul(off, ia));
