@@ -39,6 +39,7 @@ void kengine_destroy_window(kwindow *w);
 void kengine_destroy_all_windows();
 
 void kengine_move_camera(kwindow *window, float x, float y, float z);
+void kengine_resize_camera(kwindow *window, float width, float height);
 
 kentity kengine_create_entity(kwindow *window, const char *path, const char *tag);
 void kengine_delete_entity(kwindow *window, kentity entity);

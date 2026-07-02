@@ -171,6 +171,19 @@ void kengine_move_camera(kwindow *window, float x, float y, float z) {
                             window->scene->camera.near
                         );
 }
+void kengine_resize_camera(kwindow *window, float width, float height) {
+    kcamera *camera = &window->scene->camera;
+
+    camera->size = (vec2){ width, height };
+    float ratio = (float)window->width / window->height;
+    camera->size.x = camera->size.y * ratio;
+    render_update_2Dmatrix(window->renderer, 
+                            camera->size, 
+                            camera->position,
+                            camera->far,
+                            camera->near
+                        );
+}
 
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
     if (scene != window->scene && window->scene)

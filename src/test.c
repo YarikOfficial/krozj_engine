@@ -21,6 +21,12 @@ void main_update(kwindow *w, float dt) {
     if (w->input.mouse_buttons_pressed[GLFW_MOUSE_BUTTON_RIGHT]) {
         kengine_move_camera(w, w->scene->cursor.x, w->scene->cursor.y, w->scene->camera.position.z);
     }
+    if (w->input.keys_pressed[GLFW_KEY_EQUAL]) {
+        kengine_resize_camera(w, w->scene->camera.size.x - 500.0, w->scene->camera.size.y - 500.0);
+    }
+    if (w->input.keys_pressed[GLFW_KEY_MINUS]) {
+        kengine_resize_camera(w, w->scene->camera.size.x + 500.0, w->scene->camera.size.y + 500.0);
+    }
 
     if (w->input.mouse_buttons_released[GLFW_MOUSE_BUTTON_LEFT]) {
         ecs->physics[ecs->entity_to_physics[hero]].velocity = vec2_mul(deriv, 80000000/10000);
