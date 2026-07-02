@@ -45,7 +45,7 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-static void build_from_transforms(kentity *entity, int entity_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
+static void build_from_entities(kecs *ecs, kentity *entities, int transform_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));

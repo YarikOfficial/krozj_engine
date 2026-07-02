@@ -1,8 +1,9 @@
 #pragma once
 
 #include "core.h"
-#include "scene.h"
 #include "render.h"
+
+typedef struct kscene kscene;
 
 typedef struct input_state {
     unsigned char keys[GLFW_KEY_LAST + 1];

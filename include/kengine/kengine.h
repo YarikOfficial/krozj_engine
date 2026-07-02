@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "entity.h"
 #include "window.h"
 #include "render.h"
 #include "scene.h"
@@ -41,8 +42,8 @@ void kengine_move_camera(kwindow *window, float x, float y, float z);
 
 kentity kengine_create_entity(kwindow *window, const char *path, const char *tag);
 void kengine_delete_entity(kwindow *window, kentity entity);
-bool kengine_entities_collide(kentity a, kentity b);
-bool kengine_point_inbound_rect(kentity entity, vec2 v);
+bool kengine_entities_collide(kwindow *window, kentity a, kentity b);
+bool kengine_point_inbound_rect(kwindow *window, kentity entity, vec2 v);
 
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene);
 void kengine_render(kwindow *w);

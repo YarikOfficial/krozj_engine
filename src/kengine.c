@@ -113,15 +113,11 @@ static void kengine_physics_update(kwindow *window, float dt) {
     // Решаем импульс
     for (int iter = 0; iter < 3; ++iter)
     for (int i = 0; i < collision_count; ++i) {
-        collision_solve_impulse(collisions[i]);
+        collision_solve_impulse(&collisions[i]);
     }
     // Решаем позицию
     for (int i = 0; i < collision_count; ++i) {
-        collision_solve_positon(collisions[i]);
-    }
-
-    for (int i = 0; i < collision_count; ++i) {
-        free(collisions[i]);
+        collision_solve_positon(&collisions[i]);
     }
 }
 

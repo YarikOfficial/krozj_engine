@@ -52,19 +52,7 @@ typedef uint32_t kentity;
     uint32_t *name##_to_entity;\
     uint32_t *entity_to_##name;\
     uint32_t name##_capacity;\
-    uint32_t name##_count;
-
-typedef struct kecs {
-    uint32_t entity_count;
-    uint32_t entity_capacity;
-
-    // components
-    SPARSE_SET_DECLARE(ktransform, transform)
-    SPARSE_SET_DECLARE(kcollider, collider)
-    SPARSE_SET_DECLARE(kmaterial, material)
-    SPARSE_SET_DECLARE(kphysics, physics)
-    SPARSE_SET_DECLARE(krender, render)
-} kecs;
+    uint32_t name##_count;\
 
 #define SPARSE_SET_FUNCS(type, name)\
     static inline int entity_has_##name(kecs *ecs, kentity entity) {\
@@ -79,6 +67,41 @@ typedef struct kecs {
         type *slot = entity_get_##name(ecs, entity);\
         if (slot) *slot = value;\
     }\
+    static inline void entity_add_##name(kecs *ecs, kentity entity, type value) {\
+        if (entity_has_##name(ecs, entity)) return;\
+        if (ecs->name##_count + 1 >= ecs->name##_capacity) {\
+            ecs->name##_capacity = ecs->name##_capacity ? ecs->name##_capacity * 2 : ENTITY_DEFAULT_CAPACITY; \
+            ecs->name = realloc(ecs->name, ecs->name##_capacity * sizeof(type));\
+            ecs->name##_to_entity = realloc(ecs->name##_to_entity, ecs->name##_capacity * sizeof(uint32_t)); \
+        }\
+        ecs->entity_to_##name[entity] = ecs->name##_count;\
+        ecs->name##_to_entity[ecs->name##_count] = entity;\
+        ecs->name[ecs->name##_count] = value;\
+        ecs->name##_count++;\
+    }\
+    static inline void entity_remove_##name(kecs *ecs, kentity entity) {\
+        if (!entity_has_##name(ecs, entity)) return;\
+        uint32_t com_replace = ecs->name##_count - 1;\
+        uint32_t com_remove = ecs->entity_to_##name[entity];\
+        uint32_t ent_replace = ecs->name##_to_entity[com_replace];\
+        ecs->name[com_remove] = ecs->name[com_replace];\
+        ecs->name##_to_entity[com_remove] = ent_replace;\
+        ecs->entity_to_##name[entity] = INVALID_INDEX;\
+        ecs->entity_to_##name[ent_replace] = com_remove;\
+        ecs->name##_count--;\
+    }\
+
+typedef struct kecs {
+    uint32_t entity_count;
+    uint32_t entity_capacity;
+
+    // components
+    SPARSE_SET_DECLARE(ktransform, transform)
+    SPARSE_SET_DECLARE(kcollider, collider)
+    SPARSE_SET_DECLARE(kmaterial, material)
+    SPARSE_SET_DECLARE(kphysics, physics)
+    SPARSE_SET_DECLARE(krender, render)
+} kecs;
 
 SPARSE_SET_FUNCS(ktransform, transform)
 SPARSE_SET_FUNCS(kcollider, collider)
