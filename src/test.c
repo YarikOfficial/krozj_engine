@@ -7,20 +7,19 @@ void spawn_rect(kwindow *w, vec2 pos) {
     kentity new = kengine_create_entity(w, "textures/texture.png", "rect");
     entity_set_position(w, new, pos.x, pos.y, 1);
     w->scene->ecs.physics[w->scene->ecs.entity_to_physics[new]].is_static = true;
+    w->scene->ecs.render[w->scene->ecs.entity_to_render[new]].color = COLOR_CYAN;
 }
 void spawn_circ(kwindow *w, vec2 pos) {
     kentity new = kengine_create_entity(w, "textures/circle.png", "circ");
     entity_make_circ(w, new, 128);
     entity_set_position(w, new, pos.x, pos.y, 1);
-    printf("ball=%u phys=%u\n",
-       new,
-       w->scene->ecs.entity_to_physics[new]);
+    w->scene->ecs.render[w->scene->ecs.entity_to_render[new]].color = COLOR_GREEN;
 }
 
 void main_update(kwindow *w, float dt) {
     static float t = 0;
     t += 1 * dt;
-    //printf("time %f fps %f\n", 1000.0 * t, 1.0 / dt);
+    //printf("time %f fps %f\n", t, 1.0 / dt);
 
     static vec2 cur_prev = (vec2){0, 0};
     vec2 cur = w->scene->cursor;
@@ -80,13 +79,13 @@ int main() {
     ecs->physics[ecs->entity_to_physics[ground]].is_static = true;
 
     // balls
-    for (int i = 0; i < 8; ++i) {
-        spawn_rect(w, (vec2){-2000, -100 + 300 * i});
-        spawn_rect(w, (vec2){2000, -100 + 300 * i});
+    for (int i = 0; i < 16; ++i) {
+        spawn_rect(w, (vec2){-2000, -150 + 250 * i});
+        spawn_rect(w, (vec2){2000, -150 + 250 * i});
     }
 
     for (int i = 0; i < 8; ++i)
-    for (int j = 0; j < 8; ++j) {
+    for (int j = 0; j < 16; ++j) {
         spawn_circ(w, (vec2){ -1800 + 400 * i, 1000 + 400 * j});
     }
 

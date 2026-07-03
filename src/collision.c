@@ -152,10 +152,10 @@ void collision_solve_impulse(kcollision *c) {
     kmaterial *material_b = entity_get_material(c->ecs, c->b);
 
     // относительная скорость
-    vec2 rv = vec2_sub(physics_b->velocity, physics_a->velocity);
+    vec2 vr = vec2_sub(physics_b->velocity, physics_a->velocity);
 
     // нормальная скорость
-    float vn = vec2_dot(rv, c->normal);
+    float vn = vec2_dot(vr, c->normal);
     if (vn > 0) return;
 
     // массы
@@ -170,22 +170,28 @@ void collision_solve_impulse(kcollision *c) {
 
     // импульс по нормали
     float j = (-(1.0f + e) * vn) / im;
+
+    // накопленный импульс не может быть отрицательным
+    float old = c->accumulatedImpulse;
+    c->accumulatedImpulse = fmaxf(old + j, 0.0f);
+    j = c->accumulatedImpulse - old; // реальный дельта-импульс этой итерации
+
     vec2 n_imp = vec2_mul(c->normal, j);
 
     if (ia) physics_a->velocity = vec2_sub(physics_a->velocity, vec2_mul(n_imp, ia));
     if (ib) physics_b->velocity = vec2_add(physics_b->velocity, vec2_mul(n_imp, ib));
 
     // обновляем скорость после удара
-    rv = vec2_sub(physics_b->velocity, physics_a->velocity);
+    vr = vec2_sub(physics_b->velocity, physics_a->velocity);
 
     // касательная
-    vec2 t = vec2_sub(rv, vec2_mul(c->normal, vec2_dot(rv, c->normal)));
+    vec2 t = vec2_sub(vr, vec2_mul(c->normal, vec2_dot(vr, c->normal)));
     float tl = vec2_module(t);
     if (tl < 0.0001f) return;
     t = vec2_mul(t, 1.0f / tl);
 
     // трение (Кулон)
-    float jt = -vec2_dot(rv, t);
+    float jt = -vec2_dot(vr, t);
     jt /= im;
 
     float mu = sqrtf(material_a->friction *
@@ -214,7 +220,9 @@ void collision_solve_positon(kcollision *c) {
     if (im <= 0) return;
 
     // коррекция проникновения
-    float corr = fmaxf(c->penetration - 0.01f, 0.0f) * 0.7f / im;
+    float factor = 0.3f;
+    float slop = 0.01f;
+    float corr = fmaxf(c->penetration - slop, 0.0f) / im * factor;
     vec2 off = vec2_mul(c->normal, corr);
 
     if (ia) transform_a->position = vec2_sub(transform_a->position, vec2_mul(off, ia));

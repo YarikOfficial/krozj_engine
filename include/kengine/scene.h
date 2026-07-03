@@ -25,6 +25,7 @@ typedef struct kscene {
     void (*update)(kwindow *window, float dt);
     double update_time;
     double physics_time;
+    double physics_accumulator;
 } kscene;
 
 kscene* scene_create(const char *tag, void (*update)(kwindow *window, float dt));

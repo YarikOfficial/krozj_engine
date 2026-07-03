@@ -37,12 +37,20 @@ void kengine_run() {
                 kengine_destroy_window(w);
                 continue;
             }
-            if (w->scene) kengine_parse_mouse_pos(w);
-            if (w->scene) kengine_physics_update(w, (float)kengine_calc_dt(&w->scene->physics_time));
-            kengine_start_frame(w);
-            if (w->scene && w->scene->update) w->scene->update(w, (float)kengine_calc_dt(&w->scene->update_time));
-            if (w->scene) kengine_render(w);
-            kengine_end_frame(w);
+            if (w->scene) kengine_parse_mouse_pos(w); // Обновляем позицию курсора в мире
+            if (w->scene) { // Проводим ровно KENGINE_PHYSICS_PER_FRAME рассчетов физики в секунду
+                float max_time = KENGINE_PHYSICS_DELTA * KENGINE_PHYSICS_ITERATION_LIMIT; // Считаем максимальный долг по времени
+                w->scene->physics_accumulator += kengine_calc_dt(&w->scene->physics_time); // Считаем долг по времени физики
+                w->scene->physics_accumulator = fminf(w->scene->physics_accumulator, max_time);
+                while (w->scene->physics_accumulator > KENGINE_PHYSICS_DELTA) { // Пока есть долг
+                    kengine_physics_update(w, KENGINE_PHYSICS_DELTA); // Update физики
+                    w->scene->physics_accumulator -= KENGINE_PHYSICS_DELTA;
+                }
+            }
+            kengine_start_frame(w); // Начало кадра (выбор окна, очистка)
+            if (w->scene && w->scene->update) w->scene->update(w, (float)kengine_calc_dt(&w->scene->update_time)); // Пользовательский update логики
+            if (w->scene) kengine_render(w); // Рендер
+            kengine_end_frame(w); // Конец кадра (свап, ресет ввода)
         }
     }
 }
@@ -60,64 +68,70 @@ int kengine_should_close() {
 
 static void kengine_physics_update(kwindow *window, float dt) {
     kecs *ecs = &window->scene->ecs;
-    for (kentity p = 0; p < ecs->physics_count; ++p) {
-        kphysics *entity_physics = &ecs->physics[p];
 
-        if (entity_physics->is_static) continue;
+    dt /= KENGINE_PHYSICS_SUBSTEPS;
 
-        // Считаем физические параметры объектов
-        entity_physics->force.y -= entity_physics->mass * kengine.gravity;
+    for (int step = 0; step < KENGINE_PHYSICS_SUBSTEPS; ++step) {
+        for (kentity p = 0; p < ecs->physics_count; ++p) {
+            kphysics *entity_physics = &ecs->physics[p];
 
-        if (entity_physics->mass != 0) {
-            entity_physics->velocity.x += entity_physics->force.x / entity_physics->mass * dt;
-            entity_physics->velocity.y += entity_physics->force.y / entity_physics->mass * dt;
+            if (entity_physics->is_static) continue;
+
+            // Считаем физические параметры объектов
+            entity_physics->force.y -= entity_physics->mass * kengine.gravity;
+
+            if (entity_physics->mass != 0) {
+                entity_physics->velocity.x += entity_physics->force.x / entity_physics->mass * dt;
+                entity_physics->velocity.y += entity_physics->force.y / entity_physics->mass * dt;
+            }
+
+            kentity entity = ecs->physics_to_entity[p];
+            ktransform *entity_transform = entity_get_transform(ecs, entity);
+            if (entity_transform) {
+                entity_transform->position.x += entity_physics->velocity.x * dt;
+                entity_transform->position.y += entity_physics->velocity.y * dt;
+            }
+
+            entity_physics->force = (vec2){ 0.0f, 0.0f };
+        }
+        // Обнаруживаем и решаем коллизии
+        kcollision collisions[COLLISIONS_LIMIT];
+        int collision_count = 0;
+
+        // Находим коллизии
+        bool limit_reached = false;
+        for (kentity ca = 0; ca + 1 < ecs->collider_count && !limit_reached; ++ca)
+        for (kentity cb = ca + 1; cb < ecs->collider_count && !limit_reached; ++cb) {
+            kcollider *collider_a = &ecs->collider[ca];
+            kcollider *collider_b = &ecs->collider[cb];
+
+            kentity entity_a = ecs->collider_to_entity[ca];
+            kentity entity_b = ecs->collider_to_entity[cb];
+
+            ktransform *transform_a = entity_get_transform(ecs, entity_a);
+            ktransform *transform_b = entity_get_transform(ecs, entity_b);
+            if (!transform_a || !transform_b) continue;
+
+            if (check_collide(collider_a, collider_b, transform_a->position, transform_b->position)) {
+                collisions[collision_count].a = entity_a;
+                collisions[collision_count].b = entity_b;
+                collisions[collision_count].ecs = ecs;
+                generate_collision(&collisions[collision_count]);
+                collision_count++;
+            }
+
+            if (collision_count >= COLLISIONS_LIMIT) { limit_reached = true; puts("LIMIT!!!"); }
         }
 
-        kentity entity = ecs->physics_to_entity[p];
-        ktransform *entity_transform = entity_get_transform(ecs, entity);
-        if (entity_transform) {
-            entity_transform->position.x += entity_physics->velocity.x * dt;
-            entity_transform->position.y += entity_physics->velocity.y * dt;
+        // Решаем импульс
+        for (int iter = 0; iter < KENGINE_IMPULSE_ITERATIONS; ++iter)
+        for (int i = 0; i < collision_count; ++i) {
+            collision_solve_impulse(&collisions[i]);
         }
-
-        entity_physics->force = (vec2){ 0.0f, 0.0f };
-    }
-    // Обнаруживаем и решаем коллизии
-    kcollision collisions[COLLISIONS_LIMIT];
-    int collision_count = 0;
-
-    // Находим коллизии
-    bool limit_reached = false;
-    for (kentity ca = 0; ca + 1 < ecs->collider_count && !limit_reached; ++ca)
-    for (kentity cb = ca + 1; cb < ecs->collider_count && !limit_reached; ++cb) {
-        kcollider *collider_a = &ecs->collider[ca];
-        kcollider *collider_b = &ecs->collider[cb];
-
-        kentity entity_a = ecs->collider_to_entity[ca];
-        kentity entity_b = ecs->collider_to_entity[cb];
-
-        ktransform *transform_a = entity_get_transform(ecs, entity_a);
-        ktransform *transform_b = entity_get_transform(ecs, entity_b);
-        if (!transform_a || !transform_b) continue;
-
-        if (check_collide(collider_a, collider_b, transform_a->position, transform_b->position)) {
-            collisions[collision_count].a = entity_a;
-            collisions[collision_count].b = entity_b;
-            collisions[collision_count].ecs = ecs;
-            generate_collision(&collisions[collision_count]);
-            collision_count++;
+        // Решаем позицию
+        for (int i = 0; i < collision_count; ++i) {
+            collision_solve_positon(&collisions[i]);
         }
-
-        if (collision_count >= COLLISIONS_LIMIT) { limit_reached = true; puts("LIMIT!!!"); }
-    }
-    // Решаем импульс
-    for (int iter = 0; iter < 3; ++iter)
-    for (int i = 0; i < collision_count; ++i) {
-        collision_solve_impulse(&collisions[i]);
-    }
-    // Решаем позицию
-    for (int i = 0; i < collision_count; ++i) {
-        collision_solve_positon(&collisions[i]);
     }
 }
 
@@ -204,7 +218,6 @@ void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
 void kengine_render(kwindow *w) {
     if (!w->scene) return;
 
-    window_pick(w);
     render_entities(w->renderer, &w->texture_manager, &w->scene->ecs, w->scene->ecs.entity_count);
 }
 
@@ -269,8 +282,6 @@ static double kengine_calc_dt(double *last) {
 
 static void kengine_start_frame(kwindow *w) {
     window_pick(w);
-
-    glfwSwapInterval(kengine.vsync_on ? 1 : 0);
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
