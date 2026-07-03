@@ -47,5 +47,8 @@ void window_destroy(kwindow *w) {
 
     glfwDestroyWindow(w->handle);
 
+    free(w->renderer);
+    for (int i = 0; i < w->texture_manager.texture_count; ++i)
+        free(w->texture_manager.textures[i].path);
     free(w);
 }

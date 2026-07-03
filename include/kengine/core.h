@@ -1,5 +1,7 @@
 #pragma once
 
+#define _USE_MATH_DEFINES
+
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>

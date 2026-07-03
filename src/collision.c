@@ -220,9 +220,7 @@ void collision_solve_positon(kcollision *c) {
     if (im <= 0) return;
 
     // коррекция проникновения
-    float factor = 0.3f;
-    float slop = 0.01f;
-    float corr = fmaxf(c->penetration - slop, 0.0f) / im * factor;
+    float corr = fmaxf(c->penetration - COLLISION_SLOP, 0.0f) / im * COLLISION_FACTOR;
     vec2 off = vec2_mul(c->normal, corr);
 
     if (ia) transform_a->position = vec2_sub(transform_a->position, vec2_mul(off, ia));

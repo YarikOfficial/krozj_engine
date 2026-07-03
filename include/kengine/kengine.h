@@ -7,9 +7,9 @@
 #include "scene.h"
 #include "collision.h"
 
-#define COLLISIONS_LIMIT 100000
-#define WINDOWS_LIMIT 256
-#define SCENES_LIMIT 256
+#define KENGINE_COLLISIONS_LIMIT 1000000
+#define KENGINE_WINDOWS_LIMIT 256
+#define KENGINE_SCENES_LIMIT 256
 
 #define OPENGL_VER_MAJ 3
 #define OPENGL_VER_MIN 3
@@ -20,14 +20,14 @@
 #define KENGINE_PHYSICS_PER_FRAME 30.0f
 #define KENGINE_PHYSICS_DELTA (1.0f / KENGINE_PHYSICS_PER_FRAME)
 #define KENGINE_ACCUMULATOR_THRESHOLD KENGINE_EPSILON
-#define KENGINE_PHYSICS_ITERATION_LIMIT 256
-#define KENGINE_PHYSICS_SUBSTEPS 4
-#define KENGINE_IMPULSE_ITERATIONS 4
+#define KENGINE_PHYSICS_ITERATION_LIMIT 1024
+#define KENGINE_PHYSICS_SUBSTEPS 8
+#define KENGINE_IMPULSE_ITERATIONS 16
 
 typedef struct kengine_t {
     bool running;
     bool vsync_on;
-    kwindow* windows[WINDOWS_LIMIT];
+    kwindow* windows[KENGINE_WINDOWS_LIMIT];
     int window_count;
 
     float gravity;

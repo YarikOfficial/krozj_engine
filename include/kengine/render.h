@@ -3,7 +3,7 @@
 #include "core.h"
 #include "entity.h"
 
-#define TEXTURE_LIMIT 256
+#define RENDER_TEXTURE_LIMIT 1024
 
 typedef struct ktexture {
     GLuint id;
@@ -13,7 +13,7 @@ typedef struct ktexture {
 } ktexture;
 
 typedef struct ktexture_manager {
-    ktexture textures[TEXTURE_LIMIT];
+    ktexture textures[RENDER_TEXTURE_LIMIT];
     int texture_count;
 } ktexture_manager;
 

@@ -28,6 +28,9 @@ void main_update(kwindow *w, float dt) {
     cur_prev = cur;
 
     kecs *ecs = &w->scene->ecs;
+
+    float omega = 3.1415 * 2 / 1;
+    ecs->transform[ecs->entity_to_transform[ground]].position.y = sin(t * omega)*200 - 200;
     
     if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
         ecs->transform[ecs->entity_to_transform[hero]].position = w->scene->cursor;
@@ -85,7 +88,7 @@ int main() {
     }
 
     for (int i = 0; i < 8; ++i)
-    for (int j = 0; j < 16; ++j) {
+    for (int j = 0; j < 64; ++j) {
         spawn_circ(w, (vec2){ -1800 + 400 * i, 1000 + 400 * j});
     }
 

@@ -95,7 +95,7 @@ static void kengine_physics_update(kwindow *window, float dt) {
             entity_physics->force = (vec2){ 0.0f, 0.0f };
         }
         // Обнаруживаем и решаем коллизии
-        kcollision collisions[COLLISIONS_LIMIT];
+        static kcollision collisions[KENGINE_COLLISIONS_LIMIT];
         int collision_count = 0;
 
         // Находим коллизии
@@ -107,6 +107,10 @@ static void kengine_physics_update(kwindow *window, float dt) {
 
             kentity entity_a = ecs->collider_to_entity[ca];
             kentity entity_b = ecs->collider_to_entity[cb];
+
+            kphysics *physics_a = entity_get_physics(ecs, entity_a);
+            kphysics *physics_b = entity_get_physics(ecs, entity_b);
+            if (physics_a && physics_b && physics_a->is_static && physics_b->is_static) continue;
 
             ktransform *transform_a = entity_get_transform(ecs, entity_a);
             ktransform *transform_b = entity_get_transform(ecs, entity_b);
@@ -120,7 +124,7 @@ static void kengine_physics_update(kwindow *window, float dt) {
                 collision_count++;
             }
 
-            if (collision_count >= COLLISIONS_LIMIT) { limit_reached = true; puts("LIMIT!!!"); }
+            if (collision_count >= KENGINE_COLLISIONS_LIMIT) { limit_reached = true; puts("LIMIT!!!"); }
         }
 
         // Решаем импульс
@@ -223,7 +227,7 @@ void kengine_render(kwindow *w) {
 
 // WINDOWS
 kwindow* kengine_create_window(const char *title, int width, int height, void (*update)(kwindow *window, float dt)) {
-    if (kengine.window_count + 1 >= WINDOWS_LIMIT) return NULL;
+    if (kengine.window_count + 1 >= KENGINE_WINDOWS_LIMIT) return NULL;
 
     kwindow *w = window_create(title, width, height);
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);

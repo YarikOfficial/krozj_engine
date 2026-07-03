@@ -3,6 +3,9 @@
 #include "core.h"
 #include "entity.h"
 
+#define COLLISION_FACTOR 0.95f
+#define COLLISION_SLOP 0.01f
+
 typedef struct {
     kecs *ecs;
     kentity a;

@@ -58,6 +58,7 @@ kentity scene_create_entity(kscene *scene, const char *tag) {
 
     // расширяем массивы entity -> component
     if (ecs->entity_count + 1 >= ecs->entity_capacity) {
+        uint32_t old_capacity = ecs->entity_capacity;
         uint32_t new_capacity = ecs->entity_capacity * 2;
 
         ecs->entity_to_collider = realloc(ecs->entity_to_collider, sizeof(uint32_t) * new_capacity);
@@ -65,6 +66,12 @@ kentity scene_create_entity(kscene *scene, const char *tag) {
         ecs->entity_to_physics = realloc(ecs->entity_to_physics, sizeof(uint32_t) * new_capacity);
         ecs->entity_to_render = realloc(ecs->entity_to_render, sizeof(uint32_t) * new_capacity);
         ecs->entity_to_transform = realloc(ecs->entity_to_transform, sizeof(uint32_t) * new_capacity);
+
+        memset(ecs->entity_to_collider + old_capacity, 0xFF, sizeof(uint32_t) * (new_capacity - old_capacity));
+        memset(ecs->entity_to_material + old_capacity, 0xFF, sizeof(uint32_t) * (new_capacity - old_capacity));
+        memset(ecs->entity_to_physics + old_capacity, 0xFF, sizeof(uint32_t) * (new_capacity - old_capacity));
+        memset(ecs->entity_to_render + old_capacity, 0xFF, sizeof(uint32_t) * (new_capacity - old_capacity));
+        memset(ecs->entity_to_transform + old_capacity, 0xFF, sizeof(uint32_t) * (new_capacity - old_capacity));
 
         ecs->entity_capacity = new_capacity;
     }

@@ -151,7 +151,7 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) 
 
 void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kecs *ecs, uint32_t entity_count) {
     // Пройти по спрайтам и разделить по текстурам
-    kbatch batches[TEXTURE_LIMIT] = {};
+    kbatch batches[RENDER_TEXTURE_LIMIT] = {};
     for (int i = 0; i < texture_manager->texture_count; ++i) {
         batches[i].entities = malloc(entity_count * sizeof(ktransform));
         batches[i].entity_count = 0;
