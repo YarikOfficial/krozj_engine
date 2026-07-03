@@ -37,8 +37,12 @@ void kengine_run() {
                 kengine_destroy_window(w);
                 continue;
             }
-            if (w->scene) kengine_parse_mouse_pos(w); // Обновляем позицию курсора в мире
-            if (w->scene) { // Проводим ровно KENGINE_PHYSICS_PER_FRAME рассчетов физики в секунду
+
+            // Обновляем позицию курсора в мире
+            if (w->scene) kengine_parse_mouse_pos(w);
+
+            // Физика
+            if (w->scene) {
                 float max_time = KENGINE_PHYSICS_DELTA * KENGINE_PHYSICS_ITERATION_LIMIT; // Считаем максимальный долг по времени
                 w->scene->physics_accumulator += kengine_calc_dt(&w->scene->physics_time); // Считаем долг по времени физики
                 w->scene->physics_accumulator = fminf(w->scene->physics_accumulator, max_time);
@@ -47,10 +51,24 @@ void kengine_run() {
                     w->scene->physics_accumulator -= KENGINE_PHYSICS_DELTA;
                 }
             }
-            kengine_start_frame(w); // Начало кадра (выбор окна, очистка)
-            if (w->scene && w->scene->update) w->scene->update(w, (float)kengine_calc_dt(&w->scene->update_time)); // Пользовательский update логики
-            if (w->scene) kengine_render(w); // Рендер
-            kengine_end_frame(w); // Конец кадра (свап, ресет ввода)
+
+            // Начало кадра (выбор окна, очистка)
+            kengine_start_frame(w);
+
+            // Пользовательский update логики
+            if (w->scene && w->scene->update)
+                w->scene->update(w, (float)kengine_calc_dt(&w->scene->update_time));
+
+            // Рендер
+            if (w->scene) {
+                float alpha = w->scene->physics_accumulator / KENGINE_PHYSICS_DELTA;
+                if (alpha < KENGINE_EPSILON) alpha = 0.0f;
+                if (1 - alpha < KENGINE_EPSILON) alpha = 1.0f;
+                kengine_render(w, alpha); 
+            }
+
+            // Конец кадра (свап, ресет ввода)
+            kengine_end_frame(w);
         }
     }
 }
@@ -73,26 +91,27 @@ static void kengine_physics_update(kwindow *window, float dt) {
 
     for (int step = 0; step < KENGINE_PHYSICS_SUBSTEPS; ++step) {
         for (kentity p = 0; p < ecs->physics_count; ++p) {
-            kphysics *entity_physics = &ecs->physics[p];
+            kphysics *physics = &ecs->physics[p];
 
-            if (entity_physics->is_static) continue;
+            if (physics->is_static) continue;
 
             // Считаем физические параметры объектов
-            entity_physics->force.y -= entity_physics->mass * kengine.gravity;
+            physics->force.y -= physics->mass * kengine.gravity;
 
-            if (entity_physics->mass != 0) {
-                entity_physics->velocity.x += entity_physics->force.x / entity_physics->mass * dt;
-                entity_physics->velocity.y += entity_physics->force.y / entity_physics->mass * dt;
+            if (physics->mass != 0) {
+                physics->velocity.x += physics->force.x / physics->mass * dt;
+                physics->velocity.y += physics->force.y / physics->mass * dt;
             }
 
             kentity entity = ecs->physics_to_entity[p];
-            ktransform *entity_transform = entity_get_transform(ecs, entity);
-            if (entity_transform) {
-                entity_transform->position.x += entity_physics->velocity.x * dt;
-                entity_transform->position.y += entity_physics->velocity.y * dt;
+            ktransform *transform = entity_get_transform(ecs, entity);
+            if (transform) {
+                if (step == 0) transform->position_previous = transform->position;
+                transform->position.x += physics->velocity.x * dt;
+                transform->position.y += physics->velocity.y * dt;
             }
 
-            entity_physics->force = (vec2){ 0.0f, 0.0f };
+            physics->force = (vec2){ 0.0f, 0.0f };
         }
         // Обнаруживаем и решаем коллизии
         static kcollision collisions[KENGINE_COLLISIONS_LIMIT];
@@ -116,15 +135,15 @@ static void kengine_physics_update(kwindow *window, float dt) {
             ktransform *transform_b = entity_get_transform(ecs, entity_b);
             if (!transform_a || !transform_b) continue;
 
-            if (check_collide(collider_a, collider_b, transform_a->position, transform_b->position)) {
+            if (collision_check(collider_a, collider_b, transform_a->position, transform_b->position)) {
                 collisions[collision_count].a = entity_a;
                 collisions[collision_count].b = entity_b;
                 collisions[collision_count].ecs = ecs;
-                generate_collision(&collisions[collision_count]);
+                collision_generate(&collisions[collision_count]);
                 collision_count++;
             }
 
-            if (collision_count >= KENGINE_COLLISIONS_LIMIT) { limit_reached = true; puts("LIMIT!!!"); }
+            if (collision_count >= KENGINE_COLLISIONS_LIMIT) { limit_reached = true; }
         }
 
         // Решаем импульс
@@ -152,22 +171,6 @@ bool kengine_point_inbound_rect(kwindow *window, kentity entity, vec2 v) {
         v.y > transform->position.y - collider->rect.half_size.x);
 }
 
-kentity kengine_create_entity(kwindow *window, const char *path, const char *tag) {
-    window_pick(window);
-
-    kentity entity = scene_create_entity(window->scene, tag);
-    kecs *ecs = &window->scene->ecs;
-    krender *render = entity_get_render(ecs, entity);
-
-    render->texture = render_load_texture(&window->texture_manager, path);
-
-    return entity;
-}
-
-void kengine_delete_entity(kwindow *window, kentity entity) {
-    scene_delete_entity(window->scene, entity);
-}
-
 bool kengine_entities_collide(kwindow *window, kentity a, kentity b) {
     kecs *ecs = &window->scene->ecs;
     kcollider *collider_a = entity_get_collider(ecs, a);
@@ -175,7 +178,7 @@ bool kengine_entities_collide(kwindow *window, kentity a, kentity b) {
     ktransform *transform_a = entity_get_transform(ecs, a);
     ktransform *transform_b = entity_get_transform(ecs, b);
 
-    return check_collide(collider_a, collider_b, 
+    return collision_check(collider_a, collider_b, 
                         transform_a->position, transform_b->position);
 }
 
@@ -219,10 +222,10 @@ void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
                         );
 }
 
-void kengine_render(kwindow *w) {
+void kengine_render(kwindow *w, float alpha) {
     if (!w->scene) return;
 
-    render_entities(w->renderer, &w->texture_manager, &w->scene->ecs, w->scene->ecs.entity_count);
+    render_entities(w->renderer, &w->texture_manager, &w->scene->ecs, w->scene->ecs.entity_count, alpha);
 }
 
 // WINDOWS
@@ -233,7 +236,7 @@ kwindow* kengine_create_window(const char *title, int width, int height, void (*
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
     kengine.windows[kengine.window_count++] = w;
 
-    kscene *scene = scene_create(title, update);
+    kscene *scene = scene_create(update);
     kengine_attach_scene_to_window(w, scene);
 
     return w;

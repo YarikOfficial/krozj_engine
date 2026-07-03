@@ -2,6 +2,9 @@
 
 #include "core.h"
 
+typedef struct kscene kscene;
+typedef struct kwindow kwindow;
+
 #define ENTITY_DEFAULT_WIDTH 256
 #define ENTITY_DEFAULT_HEIGHT 256
 #define ENTITY_DEFAULT_CAPACITY 256
@@ -24,6 +27,7 @@ typedef struct kcollider {
 typedef struct ktransform {
     vec2 size;
     vec2 position;
+    vec2 position_previous;
     float depth;
     float rotation;
 } ktransform;
@@ -108,3 +112,12 @@ SPARSE_SET_FUNCS(kcollider, collider)
 SPARSE_SET_FUNCS(kmaterial, material)
 SPARSE_SET_FUNCS(kphysics, physics)
 SPARSE_SET_FUNCS(krender, render)
+
+kentity entity_create(kwindow *window, const char *path);
+void entity_delete(kwindow *window, kentity entity);
+void entity_move(kwindow *window, kentity entity, vec2 position);
+void entity_teleport(kwindow *window, kentity entity, vec2 position);
+void entity_make_circ(kwindow *window, kentity entity, float r);
+void entity_make_rect(kwindow *window, kentity entity, vec2 size);
+void entity_set_collider_circ(kwindow *window, kentity entity, float radius);
+void entity_set_collider_rect(kwindow *window, kentity entity, vec2 size);

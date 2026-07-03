@@ -15,9 +15,9 @@ typedef struct {
     float accumulatedImpulse;
 } kcollision;
 
-bool check_collide(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
+bool collision_check(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
 
-void generate_collision(kcollision *collision);
+void collision_generate(kcollision *collision);
 
 void collision_solve_impulse(kcollision *collision);
 void collision_solve_positon(kcollision *collision);

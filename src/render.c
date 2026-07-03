@@ -1,4 +1,5 @@
 #include <kengine/render.h>
+#include <kengine/entity.h>
 
 #define STBI_ONLY_PNG
 #define STB_IMAGE_IMPLEMENTATION
@@ -45,7 +46,7 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-static void build_from_entities(kecs *ecs, kentity *entities, int transform_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
+static void build_from_entities(kecs *ecs, kentity *entities, int entity_count, float alpha, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
 
 krenderer* render_init() {
     krenderer *renderer = malloc(sizeof(krenderer));
@@ -118,6 +119,9 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) 
         }
     }
 
+    if (texture_manager->texture_count + 1 >= RENDER_TEXTURE_LIMIT)
+        return 0;
+
     // Загружаем текстуры
     stbi_set_flip_vertically_on_load(1);
     int width = 0, height = 0, channels = 0;
@@ -149,7 +153,7 @@ GLuint render_load_texture(ktexture_manager *texture_manager, const char* path) 
     return t;
 }
 
-void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kecs *ecs, uint32_t entity_count) {
+void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kecs *ecs, uint32_t entity_count, float alpha) {
     // Пройти по спрайтам и разделить по текстурам
     kbatch batches[RENDER_TEXTURE_LIMIT] = {};
     for (int i = 0; i < texture_manager->texture_count; ++i) {
@@ -175,7 +179,11 @@ void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kec
         unsigned int vertex_count = 0;
         unsigned int index_count = 0;
 
-        build_from_entities(ecs, batches[i].entities, batches[i].entity_count, vertices, indices, &index_count, &vertex_count);
+        build_from_entities(
+            ecs, batches[i].entities, 
+            batches[i].entity_count, alpha, 
+            vertices, indices, 
+            &index_count, &vertex_count);
 
         // Отрисовка с помощью программы
         glUseProgram(renderer->program);
@@ -213,40 +221,46 @@ void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kec
     }
 }
 
-static void build_from_entities(kecs *ecs, kentity *entities, int transform_count, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
+static void build_from_entities(kecs *ecs, kentity *entities, int entity_count, float alpha, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count) {
     *vertex_count = 0;
     *index_count = 0;
     // Проходим по спрайтам сцены
-    for (int i = 0; i < transform_count; ++i) {
+    for (int i = 0; i < entity_count; ++i) {
         ktransform *transform = entity_get_transform(ecs, entities[i]);
         krender *render = entity_get_render(ecs, entities[i]);
+
+        vec2 position_render = {
+            transform->position_previous.x * (1.0 - alpha) + transform->position.x * alpha,
+            transform->position_previous.y * (1.0 - alpha) + transform->position.y * alpha
+        };
+
         // Формируем вершины и треугольники из спрайтов
         // x0 y0
-        vertices[*vertex_count].position = (vec3){  transform->position.x - 0.5f * transform->size.x, 
-                                                    transform->position.y - 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x - 0.5f * transform->size.x, 
+                                                    position_render.y - 0.5f * transform->size.y,
                                                     transform->depth };
         vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
         (*vertex_count)++;
         // x0 y1
-        vertices[*vertex_count].position = (vec3){  transform->position.x - 0.5f * transform->size.x, 
-                                                    transform->position.y + 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x - 0.5f * transform->size.x, 
+                                                    position_render.y + 0.5f * transform->size.y,
                                                     transform->depth };
 
         vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
         (*vertex_count)++;
         // x1 y0
-        vertices[*vertex_count].position = (vec3){  transform->position.x + 0.5f * transform->size.x, 
-                                                    transform->position.y - 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x + 0.5f * transform->size.x, 
+                                                    position_render.y - 0.5f * transform->size.y,
                                                     transform->depth };
 
         vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
         (*vertex_count)++;
         // x1 y1
-        vertices[*vertex_count].position = (vec3){  transform->position.x + 0.5f * transform->size.x, 
-                                                    transform->position.y + 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x + 0.5f * transform->size.x, 
+                                                    position_render.y + 0.5f * transform->size.y,
                                                     transform->depth };
 
         vertices[*vertex_count].color = render->color;

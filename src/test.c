@@ -4,15 +4,15 @@ kentity ground;
 kentity villain;
 
 void spawn_rect(kwindow *w, vec2 pos) {
-    kentity new = kengine_create_entity(w, "textures/texture.png", "rect");
-    entity_set_position(w, new, pos.x, pos.y, 1);
+    kentity new = entity_create(w, "textures/texture.png");
+    entity_teleport(w, new, pos);
     w->scene->ecs.physics[w->scene->ecs.entity_to_physics[new]].is_static = true;
     w->scene->ecs.render[w->scene->ecs.entity_to_render[new]].color = COLOR_CYAN;
 }
 void spawn_circ(kwindow *w, vec2 pos) {
-    kentity new = kengine_create_entity(w, "textures/circle.png", "circ");
+    kentity new = entity_create(w, "textures/circle.png");
     entity_make_circ(w, new, 128);
-    entity_set_position(w, new, pos.x, pos.y, 1);
+    entity_move(w, new, pos);
     w->scene->ecs.render[w->scene->ecs.entity_to_render[new]].color = COLOR_GREEN;
 }
 
@@ -30,10 +30,11 @@ void main_update(kwindow *w, float dt) {
     kecs *ecs = &w->scene->ecs;
 
     float omega = 3.1415 * 2 / 1;
-    ecs->transform[ecs->entity_to_transform[ground]].position.y = sin(t * omega)*200 - 200;
+    ktransform *ground_transform = entity_get_transform(ecs, ground);
+    entity_move(w, ground, (vec2) { ground_transform->position.x,  sin(t * omega)*200 - 200 });
     
     if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
-        ecs->transform[ecs->entity_to_transform[hero]].position = w->scene->cursor;
+        entity_teleport(w, hero, w->scene->cursor);
     }
     if (w->input.mouse_buttons_pressed[GLFW_MOUSE_BUTTON_RIGHT]) {
         kengine_move_camera(w, cur.x, cur.y, w->scene->camera.position.z);
@@ -69,15 +70,15 @@ int main() {
     kecs *ecs = &w->scene->ecs;
 
     // entities
-    hero = kengine_create_entity(w, "textures/texture.png", "hero");
-    entity_set_position(w, hero, 0, 0, 2);
+    hero = entity_create(w, "textures/texture.png");
+    entity_move(w, hero, (vec2){0, 0});
 
-    villain = kengine_create_entity(w, "textures/texture.png", "villain");
-    entity_set_position(w, villain, 300, 100, 5);
+    villain = entity_create(w, "textures/texture.png");
+    entity_move(w, villain, (vec2){300, 100});
 
-    ground = kengine_create_entity(w, "textures/texture.png", "ground");
-    entity_set_position(w, ground, 0, -400, 1);
-    entity_make_rect(w, ground, 100000, 200);
+    ground = entity_create(w, "textures/texture.png");
+    entity_move(w, ground, (vec2){0, -400});
+    entity_make_rect(w, ground, (vec2){100000, 200});
     ecs->render[ecs->entity_to_render[ground]].color = COLOR_BLUE;
     ecs->physics[ecs->entity_to_physics[ground]].is_static = true;
 

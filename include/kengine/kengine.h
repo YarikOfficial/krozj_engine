@@ -50,10 +50,8 @@ void kengine_destroy_all_windows();
 void kengine_move_camera(kwindow *window, float x, float y, float z);
 void kengine_resize_camera(kwindow *window, float width, float height);
 
-kentity kengine_create_entity(kwindow *window, const char *path, const char *tag);
-void kengine_delete_entity(kwindow *window, kentity entity);
 bool kengine_entities_collide(kwindow *window, kentity a, kentity b);
 bool kengine_point_inbound_rect(kwindow *window, kentity entity, vec2 v);
 
 void kengine_attach_scene_to_window(kwindow *window, kscene *scene);
-void kengine_render(kwindow *w);
+void kengine_render(kwindow *w, float alpha);
