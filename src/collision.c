@@ -134,6 +134,7 @@ void collision_generate(kcollision *collision) {
     kcollider *collider_b = entity_get_collider(collision->ecs, collision->b);
     ktransform *transform_a = entity_get_transform(collision->ecs, collision->a);
     ktransform *transform_b = entity_get_transform(collision->ecs, collision->b);
+    if (!collider_a || !collider_b || !transform_a || !transform_b) return;
 
     if (collider_a->type == COLLIDER_CIRCLE && collider_b->type == COLLIDER_CIRCLE)
         generate_collision_circ_circ(collision, collider_a, collider_b, transform_a, transform_b);
@@ -150,6 +151,7 @@ void collision_solve_impulse(kcollision *c) {
     kphysics *physics_b = entity_get_physics(c->ecs, c->b);
     kmaterial *material_a = entity_get_material(c->ecs, c->a);
     kmaterial *material_b = entity_get_material(c->ecs, c->b);
+    if (!physics_a || ! physics_b || !material_a || !material_b) return;
 
     // относительная скорость
     vec2 vr = vec2_sub(physics_b->velocity, physics_a->velocity);
@@ -159,8 +161,14 @@ void collision_solve_impulse(kcollision *c) {
     if (vn > 0) return;
 
     // массы
-    float ia = (physics_a->is_static || physics_a->mass <= 0) ? 0 : 1.0f / physics_a->mass;
-    float ib = (physics_b->is_static || physics_b->mass <= 0) ? 0 : 1.0f / physics_b->mass;
+    float ia = (physics_a->mode == PHYSICS_STATIC || 
+                physics_a->mode == PHYSICS_KINEMATIC || 
+                physics_a->mass <= 0) ? 0 : 1.0f / physics_a->mass;
+
+    float ib = (physics_b->mode == PHYSICS_STATIC || 
+                physics_b->mode == PHYSICS_KINEMATIC || 
+                physics_b->mass <= 0) ? 0 : 1.0f / physics_b->mass;
+
     float im = ia + ib;
     if (im <= 0) return;
 
@@ -212,10 +220,17 @@ void collision_solve_positon(kcollision *c) {
     ktransform *transform_b = entity_get_transform(c->ecs, c->b);
     kphysics *physics_a = entity_get_physics(c->ecs, c->a);
     kphysics *physics_b = entity_get_physics(c->ecs, c->b);
+    if (!physics_a || !physics_b || !transform_a || !transform_b) return;
 
     // массы
-    float ia = (physics_a->is_static || physics_a->mass <= 0) ? 0 : 1.0f / physics_a->mass;
-    float ib = (physics_b->is_static || physics_b->mass <= 0) ? 0 : 1.0f / physics_b->mass;
+    float ia = (physics_a->mode == PHYSICS_STATIC || 
+                physics_a->mode == PHYSICS_KINEMATIC || 
+                physics_a->mass <= 0) ? 0 : 1.0f / physics_a->mass;
+
+    float ib = (physics_b->mode == PHYSICS_STATIC || 
+                physics_b->mode == PHYSICS_KINEMATIC || 
+                physics_b->mass <= 0) ? 0 : 1.0f / physics_b->mass;
+
     float im = ia + ib;
     if (im <= 0) return;
 

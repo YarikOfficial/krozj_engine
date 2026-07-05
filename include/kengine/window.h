@@ -13,6 +13,9 @@ typedef struct input_state {
     double mouse_x;
     double mouse_y;
 
+    double mouse_dx_accumulated;
+    double mouse_dy_accumulated;
+
     unsigned char mouse_buttons[GLFW_MOUSE_BUTTON_LAST + 1];
     unsigned char mouse_buttons_pressed[GLFW_MOUSE_BUTTON_LAST + 1];
     unsigned char mouse_buttons_released[GLFW_MOUSE_BUTTON_LAST + 1];

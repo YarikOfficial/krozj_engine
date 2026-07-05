@@ -12,6 +12,9 @@ void error_callback(int error, const char* description)
 void mouse_pos_callback(GLFWwindow *glfw_w, double xpos, double ypos) {
     kwindow *w = glfwGetWindowUserPointer(glfw_w);
 
+    w->input.mouse_dx_accumulated += xpos - w->input.mouse_x;
+    w->input.mouse_dy_accumulated += ypos - w->input.mouse_y;
+
     w->input.mouse_x = xpos;
     w->input.mouse_y = ypos;
 }

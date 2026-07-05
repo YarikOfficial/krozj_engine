@@ -38,9 +38,6 @@ void kengine_run() {
                 continue;
             }
 
-            // Обновляем позицию курсора в мире
-            if (w->scene) kengine_parse_mouse_pos(w);
-
             // Физика
             if (w->scene) {
                 float max_time = KENGINE_PHYSICS_DELTA * KENGINE_PHYSICS_ITERATION_LIMIT; // Считаем максимальный долг по времени
@@ -55,6 +52,9 @@ void kengine_run() {
             // Начало кадра (выбор окна, очистка)
             kengine_start_frame(w);
 
+            // Обновляем позицию курсора в мире
+            if (w->scene) kengine_parse_mouse_pos(w);
+
             // Пользовательский update логики
             if (w->scene && w->scene->update) {
                 w->scene->update_dt = kengine_calc_dt(&w->scene->update_time);
@@ -64,8 +64,6 @@ void kengine_run() {
             // Рендер
             if (w->scene) {
                 float alpha = w->scene->physics_accumulator / KENGINE_PHYSICS_DELTA;
-                if (alpha < KENGINE_EPSILON) alpha = 0.0f;
-                if (1 - alpha < KENGINE_EPSILON) alpha = 1.0f;
                 kengine_render(w, alpha); 
             }
 
@@ -95,23 +93,25 @@ static void kengine_physics_update(kwindow *window, float dt) {
         for (kentity p = 0; p < ecs->physics_count; ++p) {
             kphysics *physics = &ecs->physics[p];
 
-            if (physics->is_static) continue;
+            if (physics->mode == PHYSICS_STATIC) continue;
+
+            kentity entity = ecs->physics_to_entity[p];
+            ktransform *transform = entity_get_transform(ecs, entity);
+            if (!transform) continue;
+
+            if (step == 0) transform->position_previous = transform->position;
+
+            if (physics->mode == PHYSICS_KINEMATIC) continue;
 
             // Считаем физические параметры объектов
-            physics->force.y -= physics->mass * kengine.gravity;
-
             if (physics->mass != 0) {
+                physics->force.y -= physics->mass * kengine.gravity;
                 physics->velocity.x += physics->force.x / physics->mass * dt;
                 physics->velocity.y += physics->force.y / physics->mass * dt;
             }
 
-            kentity entity = ecs->physics_to_entity[p];
-            ktransform *transform = entity_get_transform(ecs, entity);
-            if (transform) {
-                if (step == 0) transform->position_previous = transform->position;
-                transform->position.x += physics->velocity.x * dt;
-                transform->position.y += physics->velocity.y * dt;
-            }
+            transform->position.x += physics->velocity.x * dt;
+            transform->position.y += physics->velocity.y * dt;
 
             physics->force = (vec2){ 0.0f, 0.0f };
         }
@@ -129,9 +129,7 @@ static void kengine_physics_update(kwindow *window, float dt) {
             kentity entity_a = ecs->collider_to_entity[ca];
             kentity entity_b = ecs->collider_to_entity[cb];
 
-            kphysics *physics_a = entity_get_physics(ecs, entity_a);
-            kphysics *physics_b = entity_get_physics(ecs, entity_b);
-            if (physics_a && physics_b && physics_a->is_static && physics_b->is_static) continue;
+            if (entity_is_static(window, entity_a) && entity_is_static(window, entity_b)) continue;
 
             ktransform *transform_a = entity_get_transform(ecs, entity_a);
             ktransform *transform_b = entity_get_transform(ecs, entity_b);

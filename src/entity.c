@@ -48,13 +48,18 @@ void entity_move(kwindow *window, kentity entity, vec2 position) {
     if (!transform) return;
     
     kphysics *physics = entity_get_physics(ecs, entity);
+    if (!physics || physics->mode == PHYSICS_STATIC) return;
+
+    if (physics->mode == PHYSICS_DYNAMIC)
+        physics->velocity = vec2_mul(vec2_sub(position, transform->position), 10.0f);
+
     float dt = window->scene->update_dt;
-    if (physics && dt) {
-        physics->velocity = vec2_mul(vec2_sub(position, transform->position), 1.0f / dt);
-    }
+    if (!dt) return;
     
-    transform->position_previous = transform->position;
-    transform->position = position;
+    if (physics->mode == PHYSICS_KINEMATIC) {
+        physics->velocity = vec2_mul(vec2_sub(position, transform->position), 1 / dt);
+        transform->position = position;
+    }
 }
 
 void entity_teleport(kwindow *window, kentity entity, vec2 position) {
@@ -132,4 +137,40 @@ void entity_delete(kwindow *window, kentity entity) {
     entity_remove_material(ecs, entity);
     entity_remove_physics(ecs, entity);
     entity_remove_render(ecs, entity);
+}
+
+bool entity_is_static(kwindow *window, kentity entity) {
+    kphysics *physics = entity_get_physics(&window->scene->ecs, entity);
+    if (!physics) return false;
+    return physics->mode == PHYSICS_STATIC ? true : false;
+}
+
+bool entity_is_kinematic(kwindow *window, kentity entity) {
+    kphysics *physics = entity_get_physics(&window->scene->ecs, entity);
+    if (!physics) return false;
+    return physics->mode == PHYSICS_KINEMATIC ? true : false;
+}
+
+bool entity_is_dynamic(kwindow *window, kentity entity) {
+    kphysics *physics = entity_get_physics(&window->scene->ecs, entity);
+    if (!physics) return false;
+    return physics->mode == PHYSICS_DYNAMIC ? true : false;
+}
+
+void entity_make_static(kwindow *window, kentity entity) {
+    kphysics *physics = entity_get_physics(&window->scene->ecs, entity);
+    if (!physics) return;
+    physics->mode = PHYSICS_STATIC;
+}
+
+void entity_make_kinematic(kwindow *window, kentity entity) {
+    kphysics *physics = entity_get_physics(&window->scene->ecs, entity);
+    if (!physics) return;
+    physics->mode = PHYSICS_KINEMATIC;
+}
+
+void entity_make_dynamic(kwindow *window, kentity entity) {
+    kphysics *physics = entity_get_physics(&window->scene->ecs, entity);
+    if (!physics) return;
+    physics->mode = PHYSICS_DYNAMIC;
 }

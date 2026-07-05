@@ -6,9 +6,10 @@ kentity villain;
 void spawn_rect(kwindow *w, vec2 pos) {
     kentity new = entity_create(w, "textures/texture.png");
     entity_teleport(w, new, pos);
-    w->scene->ecs.physics[w->scene->ecs.entity_to_physics[new]].is_static = true;
+    entity_make_static(w, new);
     w->scene->ecs.render[w->scene->ecs.entity_to_render[new]].color = COLOR_CYAN;
 }
+
 void spawn_circ(kwindow *w, vec2 pos) {
     kentity new = entity_create(w, "textures/circle.png");
     entity_make_circ(w, new, 128);
@@ -29,7 +30,7 @@ void main_update(kwindow *w, float dt) {
     entity_move(w, ground, (vec2) { ground_transform->position.x,  sin(t * omega)*200 - 200 });
     
     if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
-        entity_move(w, hero, w->scene->cursor);
+        entity_move(w, hero, cur);
     }
     if (w->input.mouse_buttons_pressed[GLFW_MOUSE_BUTTON_RIGHT]) {
         kengine_move_camera(w, cur.x, cur.y, w->scene->camera.position.z);
@@ -53,9 +54,8 @@ void main_update(kwindow *w, float dt) {
         ecs->render[ecs->entity_to_render[villain]].color = COLOR_BLUE;
 }
 
-
 int main() {
-    kengine_init(false);
+    kengine_init(true);
 
     kwindow *w = kengine_create_window("main", 640, 480, main_update);
     kecs *ecs = &w->scene->ecs;
@@ -63,6 +63,7 @@ int main() {
     // entities
     hero = entity_create(w, "textures/texture.png");
     entity_teleport(w, hero, (vec2){0, 0});
+    entity_make_kinematic(w, hero);
 
     villain = entity_create(w, "textures/texture.png");
     entity_teleport(w, villain, (vec2){300, 100});
@@ -71,7 +72,7 @@ int main() {
     entity_teleport(w, ground, (vec2){0, -400});
     entity_make_rect(w, ground, (vec2){100000, 200});
     ecs->render[ecs->entity_to_render[ground]].color = COLOR_BLUE;
-    ecs->physics[ecs->entity_to_physics[ground]].is_static = true;
+    entity_make_kinematic(w, ground);
 
     // balls
     for (int i = 0; i < 16; ++i) {
@@ -80,7 +81,7 @@ int main() {
     }
 
     for (int i = 0; i < 8; ++i)
-    for (int j = 0; j < 64; ++j) {
+    for (int j = 0; j < 128; ++j) {
         spawn_circ(w, (vec2){ -1800 + 400 * i, 1000 + 400 * j});
     }
 

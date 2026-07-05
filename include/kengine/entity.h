@@ -5,7 +5,9 @@
 typedef struct kscene kscene;
 typedef struct kwindow kwindow;
 
-typedef enum { COLLIDER_CIRCLE, COLLIDER_RECTANGLE, COLLIDER_COUNT} COLLIDER_TYPE;
+typedef enum COLLIDER_TYPE { COLLIDER_CIRCLE, COLLIDER_RECTANGLE, COLLIDER_COUNT} COLLIDER_TYPE;
+
+typedef enum PHYSICS_MODE { PHYSICS_DYNAMIC, PHYSICS_KINEMATIC, PHYSICS_STATIC } PHYSICS_MODE;
 
 typedef struct kcollider {
     COLLIDER_TYPE type;
@@ -37,7 +39,7 @@ typedef struct kphysics {
     vec2 force;
     float mass;
     float dt;
-    bool is_static;
+    PHYSICS_MODE mode;
 } kphysics;
 
 typedef struct krender {
@@ -86,8 +88,8 @@ typedef uint32_t kentity;
         uint32_t ent_replace = ecs->name##_to_entity[com_replace];\
         ecs->name[com_remove] = ecs->name[com_replace];\
         ecs->name##_to_entity[com_remove] = ent_replace;\
-        ecs->entity_to_##name[entity] = INVALID_INDEX;\
         ecs->entity_to_##name[ent_replace] = com_remove;\
+        ecs->entity_to_##name[entity] = INVALID_INDEX;\
         ecs->name##_count--;\
     }\
 
@@ -117,3 +119,10 @@ void entity_make_circ(kwindow *window, kentity entity, float r);
 void entity_make_rect(kwindow *window, kentity entity, vec2 size);
 void entity_set_collider_circ(kwindow *window, kentity entity, float radius);
 void entity_set_collider_rect(kwindow *window, kentity entity, vec2 size);
+
+bool entity_is_static(kwindow *window, kentity entity);
+bool entity_is_kinematic(kwindow *window, kentity entity);
+bool entity_is_dynamic(kwindow *window, kentity entity);
+void entity_make_static(kwindow *window, kentity entity);
+void entity_make_kinematic(kwindow *window, kentity entity);
+void entity_make_dynamic(kwindow *window, kentity entity);
