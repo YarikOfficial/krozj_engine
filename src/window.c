@@ -10,7 +10,7 @@ kwindow* window_create(const char *title, int width, int height) {
 
     // Callbacks
     glfwSetWindowUserPointer(w->handle, w); // Даем окну указатель на мой объект окна
-    glfwSetCursorPosCallback(w->handle, cursor_pos_callback);
+    glfwSetCursorPosCallback(w->handle, mouse_pos_callback);
     glfwSetMouseButtonCallback(w->handle, mouse_button_callback);
     glfwSetKeyCallback(w->handle, key_callback);
     glfwSetWindowFocusCallback(w->handle, focus_callback);

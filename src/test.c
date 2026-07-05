@@ -21,12 +21,7 @@ void main_update(kwindow *w, float dt) {
     t += 1 * dt;
     //printf("time %f fps %f\n", t, 1.0 / dt);
 
-    static vec2 cur_prev = (vec2){0, 0};
     vec2 cur = w->scene->cursor;
-    vec2 dcur = vec2_sub(cur, cur_prev);
-    vec2 deriv = vec2_mul(dcur, dt);
-    cur_prev = cur;
-
     kecs *ecs = &w->scene->ecs;
 
     float omega = 3.1415 * 2 / 1;
@@ -40,20 +35,16 @@ void main_update(kwindow *w, float dt) {
         kengine_move_camera(w, cur.x, cur.y, w->scene->camera.position.z);
     }
     if (w->input.keys_pressed[GLFW_KEY_EQUAL]) {
-        kengine_resize_camera(w, w->scene->camera.size.x - 500.0, w->scene->camera.size.y - 500.0);
+        kengine_resize_camera(w, w->scene->camera.size.x - 1500.0, w->scene->camera.size.y - 1500.0);
     }
     if (w->input.keys_pressed[GLFW_KEY_MINUS]) {
-        kengine_resize_camera(w, w->scene->camera.size.x + 500.0, w->scene->camera.size.y + 500.0);
+        kengine_resize_camera(w, w->scene->camera.size.x + 1500.0, w->scene->camera.size.y + 1500.0);
     }
     if (w->input.keys_pressed[GLFW_KEY_C]) {
         spawn_circ(w, cur);
     }
     if (w->input.keys_pressed[GLFW_KEY_R]) {
         spawn_rect(w, cur);
-    }
-
-    if (w->input.mouse_buttons_released[GLFW_MOUSE_BUTTON_LEFT]) {
-        ecs->physics[ecs->entity_to_physics[hero]].velocity = vec2_mul(deriv, 80000000/10000);
     }
 
     if (kengine_entities_collide(w, hero, villain))
@@ -64,20 +55,20 @@ void main_update(kwindow *w, float dt) {
 
 
 int main() {
-    kengine_init(true);
+    kengine_init(false);
 
     kwindow *w = kengine_create_window("main", 640, 480, main_update);
     kecs *ecs = &w->scene->ecs;
 
     // entities
     hero = entity_create(w, "textures/texture.png");
-    entity_move(w, hero, (vec2){0, 0});
+    entity_teleport(w, hero, (vec2){0, 0});
 
     villain = entity_create(w, "textures/texture.png");
-    entity_move(w, villain, (vec2){300, 100});
+    entity_teleport(w, villain, (vec2){300, 100});
 
     ground = entity_create(w, "textures/texture.png");
-    entity_move(w, ground, (vec2){0, -400});
+    entity_teleport(w, ground, (vec2){0, -400});
     entity_make_rect(w, ground, (vec2){100000, 200});
     ecs->render[ecs->entity_to_render[ground]].color = COLOR_BLUE;
     ecs->physics[ecs->entity_to_physics[ground]].is_static = true;

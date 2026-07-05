@@ -48,8 +48,8 @@ void entity_move(kwindow *window, kentity entity, vec2 position) {
     if (!transform) return;
     
     kphysics *physics = entity_get_physics(ecs, entity);
-    if (physics) {
-        float dt = KENGINE_PHYSICS_DELTA / KENGINE_PHYSICS_SUBSTEPS;
+    float dt = window->scene->update_dt;
+    if (physics && dt) {
         physics->velocity = vec2_mul(vec2_sub(position, transform->position), 1.0f / dt);
     }
     

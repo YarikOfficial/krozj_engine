@@ -56,8 +56,10 @@ void kengine_run() {
             kengine_start_frame(w);
 
             // Пользовательский update логики
-            if (w->scene && w->scene->update)
-                w->scene->update(w, (float)kengine_calc_dt(&w->scene->update_time));
+            if (w->scene && w->scene->update) {
+                w->scene->update_dt = kengine_calc_dt(&w->scene->update_time);
+                w->scene->update(w, (float)w->scene->update_dt);
+            }
 
             // Рендер
             if (w->scene) {

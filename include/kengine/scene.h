@@ -20,6 +20,7 @@ typedef struct kscene {
 
     void (*update)(kwindow *window, float dt);
     double update_time;
+    double update_dt;
     double physics_time;
     double physics_accumulator;
 } kscene;

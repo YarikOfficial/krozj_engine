@@ -9,7 +9,7 @@ void error_callback(int error, const char* description)
     fprintf(stderr, "Error: %s\n", description);
 }
 
-void cursor_pos_callback(GLFWwindow *glfw_w, double xpos, double ypos) {
+void mouse_pos_callback(GLFWwindow *glfw_w, double xpos, double ypos) {
     kwindow *w = glfwGetWindowUserPointer(glfw_w);
 
     w->input.mouse_x = xpos;
