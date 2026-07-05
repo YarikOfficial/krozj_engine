@@ -5,11 +5,6 @@
 typedef struct kscene kscene;
 typedef struct kwindow kwindow;
 
-#define ENTITY_DEFAULT_WIDTH 256
-#define ENTITY_DEFAULT_HEIGHT 256
-#define ENTITY_DEFAULT_CAPACITY 256
-#define INVALID_INDEX UINT32_MAX
-
 typedef enum { COLLIDER_CIRCLE, COLLIDER_RECTANGLE, COLLIDER_COUNT} COLLIDER_TYPE;
 
 typedef struct kcollider {
@@ -41,6 +36,7 @@ typedef struct kphysics {
     vec2 velocity;
     vec2 force;
     float mass;
+    float dt;
     bool is_static;
 } kphysics;
 

@@ -1,13 +1,9 @@
 #pragma once
 
 #include "core.h"
-#include <kengine/entity.h>
+#include "entity.h"
 
 typedef struct kwindow kwindow;
-typedef struct kecs kecs;
-
-#define CAMERA_DEFAULT_WIDTH 1920
-#define CAMERA_DEFAULT_HEIGHT 1080
 
 typedef struct kcamera {
     vec3 position;

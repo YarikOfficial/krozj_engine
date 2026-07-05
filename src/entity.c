@@ -46,10 +46,17 @@ void entity_move(kwindow *window, kentity entity, vec2 position) {
     kecs *ecs = &window->scene->ecs;
     ktransform *transform = entity_get_transform(ecs, entity);
     if (!transform) return;
-
+    
+    kphysics *physics = entity_get_physics(ecs, entity);
+    if (physics) {
+        float dt = KENGINE_PHYSICS_DELTA / KENGINE_PHYSICS_SUBSTEPS;
+        physics->velocity = vec2_mul(vec2_sub(position, transform->position), 1.0f / dt);
+    }
+    
     transform->position_previous = transform->position;
     transform->position = position;
 }
+
 void entity_teleport(kwindow *window, kentity entity, vec2 position) {
     kecs *ecs = &window->scene->ecs;
     ktransform *transform = entity_get_transform(ecs, entity);

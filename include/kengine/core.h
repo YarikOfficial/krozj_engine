@@ -1,7 +1,5 @@
 #pragma once
 
-#define _USE_MATH_DEFINES
-
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +8,37 @@
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
+
+#define _USE_MATH_DEFINES
+
+#define OPENGL_VER_MAJ 3
+#define OPENGL_VER_MIN 3
+
+#define KENGINE_COLLISIONS_LIMIT 1000000
+#define KENGINE_WINDOWS_LIMIT 256
+#define KENGINE_SCENES_LIMIT 256
+
+#define KENGINE_EPSILON 1e-6f
+#define KENGINE_DEFAULT_GRAVITY 980.0f
+#define KENGINE_PHYSICS_PER_FRAME 30.0f
+#define KENGINE_PHYSICS_DELTA (1.0f / KENGINE_PHYSICS_PER_FRAME)
+#define KENGINE_ACCUMULATOR_THRESHOLD KENGINE_EPSILON
+#define KENGINE_PHYSICS_ITERATION_LIMIT 1024
+#define KENGINE_PHYSICS_SUBSTEPS 8
+#define KENGINE_IMPULSE_ITERATIONS 16
+
+#define RENDER_TEXTURE_LIMIT 1024
+
+#define CAMERA_DEFAULT_WIDTH 1920
+#define CAMERA_DEFAULT_HEIGHT 1080
+
+#define ENTITY_DEFAULT_WIDTH 256
+#define ENTITY_DEFAULT_HEIGHT 256
+#define ENTITY_DEFAULT_CAPACITY 256
+#define INVALID_INDEX UINT32_MAX
+
+#define COLLISION_FACTOR 0.95f
+#define COLLISION_SLOP 0.01f
 
 // В этом файле хранятся все общие объекты, 
 // А так же ключевые библиотеки

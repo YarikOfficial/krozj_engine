@@ -5,8 +5,6 @@
 typedef uint32_t kentity;
 typedef struct kecs kecs;
 
-#define RENDER_TEXTURE_LIMIT 1024
-
 typedef struct ktexture {
     GLuint id;
     char *path;
