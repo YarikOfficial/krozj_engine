@@ -22,7 +22,7 @@ typedef struct kcollider {
 } kcollider;
 
 typedef struct ktransform {
-    vec2 size;
+    vec2 half_size;
     vec2 position;
     vec2 position_previous;
     float depth;
@@ -71,7 +71,7 @@ typedef uint32_t kentity;
     }\
     static inline void entity_add_##name(kecs *ecs, kentity entity, type value) {\
         if (entity_has_##name(ecs, entity)) return;\
-        if (ecs->name##_count + 1 >= ecs->name##_capacity) {\
+        if (ecs->name##_count >= ecs->name##_capacity) {\
             ecs->name##_capacity = ecs->name##_capacity ? ecs->name##_capacity * 2 : ENTITY_DEFAULT_CAPACITY; \
             ecs->name = realloc(ecs->name, ecs->name##_capacity * sizeof(type));\
             ecs->name##_to_entity = realloc(ecs->name##_to_entity, ecs->name##_capacity * sizeof(uint32_t)); \
@@ -126,3 +126,5 @@ bool entity_is_dynamic(kwindow *window, kentity entity);
 void entity_make_static(kwindow *window, kentity entity);
 void entity_make_kinematic(kwindow *window, kentity entity);
 void entity_make_dynamic(kwindow *window, kentity entity);
+
+void entity_set_color(kwindow *window, kentity entity, kcolor color);

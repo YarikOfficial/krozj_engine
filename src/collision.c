@@ -69,7 +69,6 @@ static void generate_collision_circ_circ(kcollision *collision, kcollider *colli
 }
 
 static void generate_collision_rect_rect(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
-
     vec2 ab = vec2_sub(transform_b->position, transform_a->position);
     vec2 absum = vec2_add(collider_a->rect.half_size, collider_b->rect.half_size);
     vec2 overlap = vec2_sub(absum, (vec2){ fabs(ab.x), fabs(ab.y) });
@@ -109,9 +108,9 @@ static void generate_collision_circ_rect(kcollision *collision, kcollider *colli
     vec2 rect_pos = transform_b->position;
     vec2 circ_pos = transform_a->position;
 
-    vec2 ab = vec2_sub(rect_pos, circ_pos);
-    vec2 half_size = collider_a->rect.half_size;
-    float radius = collider_b->circle.radius;
+    vec2 ab = vec2_sub(circ_pos, rect_pos);
+    vec2 half_size = collider_b->rect.half_size;
+    float radius = collider_a->circle.radius;
 
     vec2 closest = {
         clamp(ab.x, -half_size.x, half_size.x),
@@ -121,10 +120,10 @@ static void generate_collision_circ_rect(kcollision *collision, kcollider *colli
     float dist = vec2_module(from_closest);
 
     if (dist > 0.0001f) {
-        collision->normal = vec2_normalize(from_closest);
+        collision->normal = vec2_normalize(vec2_mul(from_closest, -1.0f));
         collision->penetration = radius - dist;
     } else {
-        collision->normal = (vec2){1, 0};
+        collision->normal = (vec2){-1, 0};
         collision->penetration = radius;
     }
 }
@@ -161,12 +160,12 @@ void collision_solve_impulse(kcollision *c) {
     if (vn > 0) return;
 
     // массы
-    float ia = (physics_a->mode == PHYSICS_STATIC || 
-                physics_a->mode == PHYSICS_KINEMATIC || 
+    float ia = ((physics_a->mode == PHYSICS_STATIC) || 
+                (physics_a->mode == PHYSICS_KINEMATIC) || 
                 physics_a->mass <= 0) ? 0 : 1.0f / physics_a->mass;
 
-    float ib = (physics_b->mode == PHYSICS_STATIC || 
-                physics_b->mode == PHYSICS_KINEMATIC || 
+    float ib = ((physics_b->mode == PHYSICS_STATIC) || 
+                (physics_b->mode == PHYSICS_KINEMATIC) || 
                 physics_b->mass <= 0) ? 0 : 1.0f / physics_b->mass;
 
     float im = ia + ib;
@@ -223,12 +222,12 @@ void collision_solve_positon(kcollision *c) {
     if (!physics_a || !physics_b || !transform_a || !transform_b) return;
 
     // массы
-    float ia = (physics_a->mode == PHYSICS_STATIC || 
-                physics_a->mode == PHYSICS_KINEMATIC || 
+    float ia = ((physics_a->mode == PHYSICS_STATIC) || 
+                (physics_a->mode == PHYSICS_KINEMATIC) || 
                 physics_a->mass <= 0) ? 0 : 1.0f / physics_a->mass;
 
-    float ib = (physics_b->mode == PHYSICS_STATIC || 
-                physics_b->mode == PHYSICS_KINEMATIC || 
+    float ib = ((physics_b->mode == PHYSICS_STATIC) || 
+                (physics_b->mode == PHYSICS_KINEMATIC) || 
                 physics_b->mass <= 0) ? 0 : 1.0f / physics_b->mass;
 
     float im = ia + ib;
@@ -240,4 +239,46 @@ void collision_solve_positon(kcollision *c) {
 
     if (ia) transform_a->position = vec2_sub(transform_a->position, vec2_mul(off, ia));
     if (ib) transform_b->position = vec2_add(transform_b->position, vec2_mul(off, ib));
+}
+
+static void collision_bucket_add(kbucket *bucket, uint32_t transform) {
+    for (uint32_t i = 0; i < bucket->count; ++i) {
+        if (bucket->transform_array[i] == transform) return;
+    }
+    if (bucket->capacity <= 0) {
+        bucket->transform_array = malloc(sizeof(uint32_t) * COLLISION_BUCKET_DEFAULT_CAP);
+        bucket->capacity = COLLISION_BUCKET_DEFAULT_CAP;
+    }
+    if (bucket->count >= bucket->capacity) {
+        bucket->transform_array = realloc(bucket->transform_array, sizeof(uint32_t) * bucket->capacity * 2);
+        bucket->capacity *= 2;
+    }
+
+    bucket->transform_array[bucket->count++] = transform;
+}
+
+void collision_build_cell_map(kecs *ecs, kmap *cell_map) {
+    for (int i = 0; i < COLLISION_MAP_LIMIT; ++i) {
+        cell_map->table[i].count = 0;
+    }
+
+    for (uint32_t t = 0; t < ecs->transform_count; ++t) {
+        ktransform *transform = &ecs->transform[t];
+
+        vec2 min = vec2_sub(transform->position, transform->half_size);
+        vec2 max = vec2_add(transform->position, transform->half_size);
+
+        int32_t min_x = (int)floorf(min.x / COLLISION_CELL_SIZE);
+        int32_t max_x = (int)floorf(max.x / COLLISION_CELL_SIZE);
+
+        int32_t min_y = (int)floorf(min.y / COLLISION_CELL_SIZE);
+        int32_t max_y = (int)floorf(max.y / COLLISION_CELL_SIZE);
+
+        for (int32_t x = min_x; x <= max_x; ++x) {
+            for (int32_t y = min_y; y <= max_y; ++y) {
+                uint32_t hash = collision_get_hash(x, y);
+                collision_bucket_add(&cell_map->table[hash], t);
+            }
+        }
+    }
 }

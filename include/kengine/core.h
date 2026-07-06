@@ -39,6 +39,10 @@
 
 #define COLLISION_FACTOR 0.95f
 #define COLLISION_SLOP 0.01f
+#define COLLISION_CELL_SIZE 2048
+#define COLLISION_MAP_LIMIT 65536
+#define COLLISION_BUCKET_DEFAULT_CAP 64
+#define COLLISION_BUCKET_FREE_LIMIT 1024
 
 // В этом файле хранятся все общие объекты, 
 // А так же ключевые библиотеки

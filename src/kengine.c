@@ -115,35 +115,46 @@ static void kengine_physics_update(kwindow *window, float dt) {
 
             physics->force = (vec2){ 0.0f, 0.0f };
         }
+
+        // Строим пространственную хеш-сетку
+        static kmap cell_map = {};
+        collision_build_cell_map(ecs, &cell_map);
+
         // Обнаруживаем и решаем коллизии
         static kcollision collisions[KENGINE_COLLISIONS_LIMIT];
         int collision_count = 0;
 
-        // Находим коллизии
         bool limit_reached = false;
-        for (kentity ca = 0; ca + 1 < ecs->collider_count && !limit_reached; ++ca)
-        for (kentity cb = ca + 1; cb < ecs->collider_count && !limit_reached; ++cb) {
-            kcollider *collider_a = &ecs->collider[ca];
-            kcollider *collider_b = &ecs->collider[cb];
+        for (uint32_t hash = 0; hash < COLLISION_MAP_LIMIT && !limit_reached; ++hash) {
+            if (cell_map.table[hash].count == 0) continue;
 
-            kentity entity_a = ecs->collider_to_entity[ca];
-            kentity entity_b = ecs->collider_to_entity[cb];
+            for (uint32_t ca = 0; ca + 1 < cell_map.table[hash].count && !limit_reached; ++ca)
+            for (uint32_t cb = ca + 1; cb < cell_map.table[hash].count && !limit_reached; ++cb) {
+                uint32_t ta = cell_map.table[hash].transform_array[ca];
+                uint32_t tb = cell_map.table[hash].transform_array[cb];
 
-            if (entity_is_static(window, entity_a) && entity_is_static(window, entity_b)) continue;
+                ktransform *transform_a = &ecs->transform[ta];
+                ktransform *transform_b = &ecs->transform[tb];
 
-            ktransform *transform_a = entity_get_transform(ecs, entity_a);
-            ktransform *transform_b = entity_get_transform(ecs, entity_b);
-            if (!transform_a || !transform_b) continue;
+                kentity entity_a = ecs->transform_to_entity[ta];
+                kentity entity_b = ecs->transform_to_entity[tb];
 
-            if (collision_check(collider_a, collider_b, transform_a->position, transform_b->position)) {
-                collisions[collision_count].a = entity_a;
-                collisions[collision_count].b = entity_b;
-                collisions[collision_count].ecs = ecs;
-                collision_generate(&collisions[collision_count]);
-                collision_count++;
+                if (entity_is_static(window, entity_a) && entity_is_static(window, entity_b)) continue;
+
+                kcollider *collider_a = entity_get_collider(ecs, entity_a);
+                kcollider *collider_b = entity_get_collider(ecs, entity_b);
+                if (!collider_a || !collider_b) continue;
+
+                if (collision_check(collider_a, collider_b, transform_a->position, transform_b->position)) {
+                    collisions[collision_count].a = entity_a;
+                    collisions[collision_count].b = entity_b;
+                    collisions[collision_count].ecs = ecs;
+                    collision_generate(&collisions[collision_count]);
+                    collision_count++;
+                }
+
+                if (collision_count >= KENGINE_COLLISIONS_LIMIT) { limit_reached = true; }
             }
-
-            if (collision_count >= KENGINE_COLLISIONS_LIMIT) { limit_reached = true; }
         }
 
         // Решаем импульс

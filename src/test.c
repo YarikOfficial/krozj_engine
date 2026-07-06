@@ -1,33 +1,48 @@
 #include <kengine/kengine.h>
-kentity hero;
-kentity ground;
-kentity villain;
+kentity hero = INVALID_INDEX;
+kentity ground = INVALID_INDEX;
+kentity villain = INVALID_INDEX;
 
-void spawn_rect(kwindow *w, vec2 pos) {
+void spawn_rect_static(kwindow *w, vec2 pos) {
     kentity new = entity_create(w, "textures/texture.png");
     entity_teleport(w, new, pos);
     entity_make_static(w, new);
-    w->scene->ecs.render[w->scene->ecs.entity_to_render[new]].color = COLOR_CYAN;
+    entity_set_color(w, new, COLOR_CYAN);
+}
+void spawn_rect(kwindow *w, vec2 pos) {
+    kentity new = entity_create(w, "textures/texture.png");
+    entity_teleport(w, new, pos);
+    entity_set_color(w, new, COLOR_CYAN);
 }
 
 void spawn_circ(kwindow *w, vec2 pos) {
     kentity new = entity_create(w, "textures/circle.png");
     entity_make_circ(w, new, 128);
     entity_teleport(w, new, pos);
-    w->scene->ecs.render[w->scene->ecs.entity_to_render[new]].color = COLOR_GREEN;
+    entity_set_color(w, new, COLOR_GREEN);
 }
 
 void main_update(kwindow *w, float dt) {
-    static float t = 0;
-    t += 1 * dt;
-    //printf("time %f fps %f\n", t, 1.0 / dt);
+    static float frames = 0;
+    static float time = 0;
+    time += 1 * dt;
+    frames++;
+    if (time > 1.0f) {
+        printf("time %f fps %f\n", time, frames);
+        frames = 0;
+        time = 0;
+    }
 
     vec2 cur = w->scene->cursor;
-    kecs *ecs = &w->scene->ecs;
 
-    float omega = 3.1415 * 2 / 1;
-    ktransform *ground_transform = entity_get_transform(ecs, ground);
-    entity_move(w, ground, (vec2) { ground_transform->position.x,  sin(t * omega)*200 - 200 });
+    // ktransform *hero_transform = entity_get_transform(ecs, hero);
+    // printf("%f %f\n", hero_transform->position.x, hero_transform->position.y);
+
+    // float omega = 3.1415 * 2 / 1;
+    // ktransform *ground_transform = entity_get_transform(ecs, ground);
+    // if (ground_transform) {
+    //     entity_move(w, ground, (vec2) { ground_transform->position.x,  sin(time * omega)*200 - 200 });
+    // }
     
     if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
         entity_move(w, hero, cur);
@@ -45,45 +60,59 @@ void main_update(kwindow *w, float dt) {
         spawn_circ(w, cur);
     }
     if (w->input.keys_pressed[GLFW_KEY_R]) {
-        spawn_rect(w, cur);
+        spawn_rect_static(w, cur);
     }
 
-    if (kengine_entities_collide(w, hero, villain))
-        ecs->render[ecs->entity_to_render[villain]].color = COLOR_RED;
-    else
-        ecs->render[ecs->entity_to_render[villain]].color = COLOR_BLUE;
+    // if (kengine_entities_collide(w, hero, villain))
+    //     entity_set_color(w, villain, COLOR_RED);
+    // else
+    //     entity_set_color(w, villain, COLOR_BLUE);
 }
+
 
 int main() {
     kengine_init(true);
 
     kwindow *w = kengine_create_window("main", 640, 480, main_update);
-    kecs *ecs = &w->scene->ecs;
-
-    // entities
-    hero = entity_create(w, "textures/texture.png");
-    entity_teleport(w, hero, (vec2){0, 0});
-    entity_make_kinematic(w, hero);
-
-    villain = entity_create(w, "textures/texture.png");
-    entity_teleport(w, villain, (vec2){300, 100});
-
-    ground = entity_create(w, "textures/texture.png");
-    entity_teleport(w, ground, (vec2){0, -400});
-    entity_make_rect(w, ground, (vec2){100000, 200});
-    ecs->render[ecs->entity_to_render[ground]].color = COLOR_BLUE;
-    entity_make_kinematic(w, ground);
 
     // balls
-    for (int i = 0; i < 16; ++i) {
-        spawn_rect(w, (vec2){-2000, -150 + 250 * i});
-        spawn_rect(w, (vec2){2000, -150 + 250 * i});
-    }
-
-    for (int i = 0; i < 8; ++i)
-    for (int j = 0; j < 128; ++j) {
+    for (int i = 0; i < 64; ++i)
+    for (int j = 0; j < 64; ++j) {
         spawn_circ(w, (vec2){ -1800 + 400 * i, 1000 + 400 * j});
     }
+
+    // entities
+    hero = entity_create(w, "textures/circle.png");
+    // entity_make_circ(w, hero, 128);
+    entity_teleport(w, hero, (vec2){0, 0});
+    entity_make_dynamic(w, hero);
+
+    // villain = entity_create(w, "textures/texture.png");
+    // entity_teleport(w, villain, (vec2){300, 100});
+
+    // for (int i = 0; i < 16; ++i) {
+    //     spawn_rect_static(w, (vec2){-2500, -150 + 250 * i});
+    //     spawn_rect_static(w, (vec2){2000, -150 + 250 * i});
+    // }
+
+    // walls
+    ground = entity_create(w, "textures/texture.png");
+    entity_teleport(w, ground, (vec2){0, -400});
+    entity_make_rect(w, ground, (vec2){100000, 1000});
+    entity_set_color(w, ground, COLOR_BLUE);
+    entity_make_static(w, ground);
+
+    kentity left_wall = entity_create(w, "textures/texture.png");
+    entity_teleport(w, left_wall, (vec2){-2500, 500});
+    entity_make_rect(w, left_wall, (vec2){200, 1500});
+    entity_set_color(w, left_wall, COLOR_CYAN);
+    entity_make_static(w, left_wall);
+
+    kentity right_wall = entity_create(w, "textures/texture.png");
+    entity_teleport(w, right_wall, (vec2){2500, 500});
+    entity_make_rect(w, right_wall, (vec2){600, 1500});
+    entity_set_color(w, right_wall, COLOR_CYAN);
+    entity_make_static(w, right_wall);
 
     kengine_run();
     kengine_shutdown();

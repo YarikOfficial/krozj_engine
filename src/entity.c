@@ -9,8 +9,8 @@ void entity_make_circ(kwindow *window, kentity entity, float r) {
     ktransform *transform = entity_get_transform(ecs, entity);
     if (!transform) return;
 
-    transform->size.x = r * 2;
-    transform->size.y = r * 2;
+    transform->half_size.x = r;
+    transform->half_size.y = r;
 }
 void entity_make_rect(kwindow *window, kentity entity, vec2 size) {
     entity_set_collider_rect(window, entity, size);
@@ -19,8 +19,8 @@ void entity_make_rect(kwindow *window, kentity entity, vec2 size) {
     ktransform *transform = entity_get_transform(ecs, entity);
     if (!transform) return;
 
-    transform->size.x = size.x;
-    transform->size.y = size.y;
+    transform->half_size.x = size.x / 2;
+    transform->half_size.y = size.y / 2;
 }
 
 void entity_set_collider_circ(kwindow *window, kentity entity, float radius) {
@@ -38,8 +38,8 @@ void entity_set_collider_rect(kwindow *window, kentity entity, vec2 size) {
     if (!collider) return;
 
     collider->type = COLLIDER_RECTANGLE;
-    collider->rect.half_size.x = size.x / 2;
-    collider->rect.half_size.y = size.y / 2;
+    collider->rect.half_size.x = size.x / 2.0f;
+    collider->rect.half_size.y = size.y / 2.0f;
 }
 
 void entity_move(kwindow *window, kentity entity, vec2 position) {
@@ -97,7 +97,7 @@ kentity entity_create(kwindow *window, const char *path) {
 
     // добавляем стандартные компоненты
     ktransform t = {0};
-    t.size = (vec2){ ENTITY_DEFAULT_WIDTH, ENTITY_DEFAULT_HEIGHT };
+    t.half_size = (vec2){ ENTITY_DEFAULT_WIDTH / 2.0f, ENTITY_DEFAULT_HEIGHT / 2.0f };
 
     krender r = {0};
     r.color = COLOR_WHITE;
@@ -173,4 +173,11 @@ void entity_make_dynamic(kwindow *window, kentity entity) {
     kphysics *physics = entity_get_physics(&window->scene->ecs, entity);
     if (!physics) return;
     physics->mode = PHYSICS_DYNAMIC;
+}
+
+void entity_set_color(kwindow *window, kentity entity, kcolor color) {
+    krender *render = entity_get_render(&window->scene->ecs, entity);
+    if (!render) return;
+
+    render->color = color;
 }

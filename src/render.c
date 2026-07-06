@@ -236,31 +236,31 @@ static void build_from_entities(kecs *ecs, kentity *entities, int entity_count, 
 
         // Формируем вершины и треугольники из спрайтов
         // x0 y0
-        vertices[*vertex_count].position = (vec3){  position_render.x - 0.5f * transform->size.x, 
-                                                    position_render.y - 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x - transform->half_size.x, 
+                                                    position_render.y - transform->half_size.y,
                                                     transform->depth };
         vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
         (*vertex_count)++;
         // x0 y1
-        vertices[*vertex_count].position = (vec3){  position_render.x - 0.5f * transform->size.x, 
-                                                    position_render.y + 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x - transform->half_size.x, 
+                                                    position_render.y + transform->half_size.y,
                                                     transform->depth };
 
         vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
         (*vertex_count)++;
         // x1 y0
-        vertices[*vertex_count].position = (vec3){  position_render.x + 0.5f * transform->size.x, 
-                                                    position_render.y - 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x + transform->half_size.x, 
+                                                    position_render.y - transform->half_size.y,
                                                     transform->depth };
 
         vertices[*vertex_count].color = render->color;
         vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
         (*vertex_count)++;
         // x1 y1
-        vertices[*vertex_count].position = (vec3){  position_render.x + 0.5f * transform->size.x, 
-                                                    position_render.y + 0.5f * transform->size.y,
+        vertices[*vertex_count].position = (vec3){  position_render.x + transform->half_size.x, 
+                                                    position_render.y + transform->half_size.y,
                                                     transform->depth };
 
         vertices[*vertex_count].color = render->color;
