@@ -241,25 +241,22 @@ void collision_solve_positon(kcollision *c) {
     if (ib) transform_b->position = vec2_add(transform_b->position, vec2_mul(off, ib));
 }
 
-static void collision_bucket_add(kbucket *bucket, uint32_t transform) {
-    for (uint32_t i = 0; i < bucket->count; ++i) {
-        if (bucket->transform_array[i] == transform) return;
-    }
+void cell_map_bucket_add(kcell_map_bucket *bucket, uint32_t item) {
     if (bucket->capacity <= 0) {
-        bucket->transform_array = malloc(sizeof(uint32_t) * COLLISION_BUCKET_DEFAULT_CAP);
-        bucket->capacity = COLLISION_BUCKET_DEFAULT_CAP;
+        bucket->array = malloc(sizeof(uint32_t) * CELL_MAP_BUCKET_DEFAULT_CAP);
+        bucket->capacity = CELL_MAP_BUCKET_DEFAULT_CAP;
     }
     if (bucket->count >= bucket->capacity) {
-        bucket->transform_array = realloc(bucket->transform_array, sizeof(uint32_t) * bucket->capacity * 2);
+        bucket->array = realloc(bucket->array, sizeof(uint32_t) * bucket->capacity * 2);
         bucket->capacity *= 2;
     }
 
-    bucket->transform_array[bucket->count++] = transform;
+    bucket->array[bucket->count++] = item;
 }
 
-void collision_build_cell_map(kecs *ecs, kmap *cell_map) {
-    for (int i = 0; i < COLLISION_MAP_LIMIT; ++i) {
-        cell_map->table[i].count = 0;
+void cell_map_build(kcell_map_bucket *cell_map, kecs *ecs) {
+    for (int i = 0; i < CELL_MAP_LIMIT; ++i) {
+        cell_map[i].count = 0;
     }
 
     for (uint32_t t = 0; t < ecs->transform_count; ++t) {
@@ -268,17 +265,40 @@ void collision_build_cell_map(kecs *ecs, kmap *cell_map) {
         vec2 min = vec2_sub(transform->position, transform->half_size);
         vec2 max = vec2_add(transform->position, transform->half_size);
 
-        int32_t min_x = (int)floorf(min.x / COLLISION_CELL_SIZE);
-        int32_t max_x = (int)floorf(max.x / COLLISION_CELL_SIZE);
+        int32_t min_x = (int)floorf(min.x / CELL_SIZE);
+        int32_t max_x = (int)floorf(max.x / CELL_SIZE);
 
-        int32_t min_y = (int)floorf(min.y / COLLISION_CELL_SIZE);
-        int32_t max_y = (int)floorf(max.y / COLLISION_CELL_SIZE);
+        int32_t min_y = (int)floorf(min.y / CELL_SIZE);
+        int32_t max_y = (int)floorf(max.y / CELL_SIZE);
 
         for (int32_t x = min_x; x <= max_x; ++x) {
             for (int32_t y = min_y; y <= max_y; ++y) {
-                uint32_t hash = collision_get_hash(x, y);
-                collision_bucket_add(&cell_map->table[hash], t);
+                uint32_t hash = cell_map_get_hash(x, y);
+                cell_map_bucket_add(&cell_map[hash], t);
             }
         }
     }
+}
+
+void pair_map_bucket_add(kpair_map_bucket *bucket, kpair pair) {
+    if (bucket->capacity <= 0) {
+        bucket->array = malloc(sizeof(uint32_t) * KPAIR_MAP_BUCKET_DEFAULT_CAP);
+        bucket->capacity = KPAIR_MAP_BUCKET_DEFAULT_CAP;
+    }
+    if (bucket->count >= bucket->capacity) {
+        bucket->array = realloc(bucket->array, sizeof(uint32_t) * bucket->capacity * 2);
+        bucket->capacity *= 2;
+    }
+
+    bucket->array[bucket->count++] = pair;
+}
+
+
+bool pair_map_bucket_check(kpair_map_bucket *bucket, kpair pair) {
+    for (int i = 0; i < bucket->count; ++i) {
+        if ((bucket->array[i].a == pair.a && bucket->array[i].b == pair.b) ||
+            (bucket->array[i].a == pair.b && bucket->array[i].b == pair.a)) 
+            return true;
+    }
+    return false;
 }

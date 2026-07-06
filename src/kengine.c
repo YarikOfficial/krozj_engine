@@ -117,21 +117,32 @@ static void kengine_physics_update(kwindow *window, float dt) {
         }
 
         // Строим пространственную хеш-сетку
-        static kmap cell_map = {};
-        collision_build_cell_map(ecs, &cell_map);
+        kcell_map_bucket cell_map[CELL_MAP_LIMIT] = {};
+        cell_map_build(cell_map, ecs);
+
+        // Хеш-таблица пар столкновений для дедупликации
+        static kpair_map_bucket collision_pairs[KPAIR_MAP_LIMIT];
+        for (int i = 0; i < KPAIR_MAP_LIMIT; ++i) {
+            collision_pairs[i].count = 0;
+        }
 
         // Обнаруживаем и решаем коллизии
         static kcollision collisions[KENGINE_COLLISIONS_LIMIT];
         int collision_count = 0;
 
         bool limit_reached = false;
-        for (uint32_t hash = 0; hash < COLLISION_MAP_LIMIT && !limit_reached; ++hash) {
-            if (cell_map.table[hash].count == 0) continue;
+        for (uint32_t hash = 0; hash < CELL_MAP_LIMIT && !limit_reached; ++hash) {
+            if (cell_map[hash].count == 0) continue;
 
-            for (uint32_t ca = 0; ca + 1 < cell_map.table[hash].count && !limit_reached; ++ca)
-            for (uint32_t cb = ca + 1; cb < cell_map.table[hash].count && !limit_reached; ++cb) {
-                uint32_t ta = cell_map.table[hash].transform_array[ca];
-                uint32_t tb = cell_map.table[hash].transform_array[cb];
+            for (uint32_t ca = 0; ca + 1 < cell_map[hash].count && !limit_reached; ++ca)
+            for (uint32_t cb = ca + 1; cb < cell_map[hash].count && !limit_reached; ++cb) {
+                uint32_t ta = cell_map[hash].array[ca];
+                uint32_t tb = cell_map[hash].array[cb];
+
+                // Пропускаем уже обработанные пары
+                uint32_t hash = kpair_map_get_hash(ta, tb); 
+                if (pair_map_bucket_check(&collision_pairs[hash], (kpair) {ta, tb })) continue;
+                pair_map_bucket_add(&collision_pairs[hash], (kpair) {ta, tb });
 
                 ktransform *transform_a = &ecs->transform[ta];
                 ktransform *transform_b = &ecs->transform[tb];

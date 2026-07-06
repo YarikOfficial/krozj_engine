@@ -76,41 +76,46 @@ int main() {
     kwindow *w = kengine_create_window("main", 640, 480, main_update);
 
     // balls
-    for (int i = 0; i < 64; ++i)
+    for (int i = 0; i < 32; ++i)
     for (int j = 0; j < 64; ++j) {
         spawn_circ(w, (vec2){ -1800 + 400 * i, 1000 + 400 * j});
     }
 
     // entities
-    hero = entity_create(w, "textures/circle.png");
+    hero = entity_create(w, "textures/texture.png");
     // entity_make_circ(w, hero, 128);
-    entity_teleport(w, hero, (vec2){0, 0});
+    entity_teleport(w, hero, (vec2){0, 1000});
     entity_make_dynamic(w, hero);
 
     // villain = entity_create(w, "textures/texture.png");
-    // entity_teleport(w, villain, (vec2){300, 100});
-
-    // for (int i = 0; i < 16; ++i) {
-    //     spawn_rect_static(w, (vec2){-2500, -150 + 250 * i});
-    //     spawn_rect_static(w, (vec2){2000, -150 + 250 * i});
-    // }
+    // entity_teleport(w, villain, (vec2){300, 1000});
 
     // walls
+    int width = 50000;
+    int height = 30000;
+    int border = 1000;
+
     ground = entity_create(w, "textures/texture.png");
-    entity_teleport(w, ground, (vec2){0, -400});
-    entity_make_rect(w, ground, (vec2){100000, 1000});
+    entity_teleport(w, ground, (vec2){0, 0});
+    entity_make_rect(w, ground, (vec2){width, border});
     entity_set_color(w, ground, COLOR_BLUE);
     entity_make_static(w, ground);
 
+    kentity ceiling = entity_create(w, "textures/texture.png");
+    entity_teleport(w, ceiling, (vec2){0, height});
+    entity_make_rect(w, ceiling, (vec2){width, border});
+    entity_set_color(w, ceiling, COLOR_BLUE);
+    entity_make_static(w, ceiling);
+
     kentity left_wall = entity_create(w, "textures/texture.png");
-    entity_teleport(w, left_wall, (vec2){-2500, 500});
-    entity_make_rect(w, left_wall, (vec2){200, 1500});
+    entity_teleport(w, left_wall, (vec2){-width / 2, height / 2});
+    entity_make_rect(w, left_wall, (vec2){border, height});
     entity_set_color(w, left_wall, COLOR_CYAN);
     entity_make_static(w, left_wall);
 
     kentity right_wall = entity_create(w, "textures/texture.png");
-    entity_teleport(w, right_wall, (vec2){2500, 500});
-    entity_make_rect(w, right_wall, (vec2){600, 1500});
+    entity_teleport(w, right_wall, (vec2){width / 2, height / 2});
+    entity_make_rect(w, right_wall, (vec2){border, height});
     entity_set_color(w, right_wall, COLOR_CYAN);
     entity_make_static(w, right_wall);
 

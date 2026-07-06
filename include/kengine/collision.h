@@ -12,19 +12,23 @@ typedef struct {
     float accumulatedImpulse;
 } kcollision;
 
-typedef struct kbucket {
-    uint32_t *transform_array;
+typedef struct kcell_map_bucket {
+    uint32_t *array;
     uint32_t count;
     uint32_t capacity;
-} kbucket;
+} kcell_map_bucket;
 
-typedef struct kmap {
-    kbucket table[COLLISION_MAP_LIMIT];
-} kmap;
+typedef struct kpair {
+    uint32_t a;
+    uint32_t b;
+} kpair;
 
-static inline uint32_t collision_get_hash(int32_t cell_x, int32_t cell_y) {
-    return ((uint32_t)(cell_x * 73856093u) ^ (uint32_t)(cell_y * 19349663u)) % COLLISION_MAP_LIMIT;
-}
+typedef struct kpair_map_bucket {
+    kpair *array;
+    uint32_t count;
+    uint32_t capacity;
+} kpair_map_bucket;
+
 
 bool collision_check(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
 
@@ -34,4 +38,16 @@ void collision_solve_impulse(kcollision *collision);
 void collision_solve_positon(kcollision *collision);
 void collider_resolve(kcollision *collision);
 
-void collision_build_cell_map(kecs *ecs, kmap *cell_map);
+void cell_map_bucket_add(kcell_map_bucket *bucket, uint32_t transform);
+void cell_map_build(kcell_map_bucket *cell_map, kecs *ecs);
+
+void pair_map_bucket_add(kpair_map_bucket *bucket, kpair pair);
+bool pair_map_bucket_check(kpair_map_bucket *bucket, kpair pair);
+
+static inline uint32_t cell_map_get_hash(int32_t cell_x, int32_t cell_y) {
+    return ((uint32_t)((uint32_t)cell_x * 73856093u) ^ (uint32_t)((uint32_t)cell_y * 19349663u)) % CELL_MAP_LIMIT;
+}
+
+static inline uint32_t kpair_map_get_hash(int32_t a, int32_t b) {
+    return ((uint32_t)((uint32_t)a * 73856093u) ^ (uint32_t)((uint32_t)b * 19349663u)) % KPAIR_MAP_LIMIT;
+}
