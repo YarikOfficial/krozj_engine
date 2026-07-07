@@ -29,7 +29,6 @@ typedef struct kpair_map_bucket {
     uint32_t capacity;
 } kpair_map_bucket;
 
-
 bool collision_check(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b);
 
 void collision_generate(kcollision *collision);

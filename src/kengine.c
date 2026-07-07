@@ -3,11 +3,15 @@
 
 kengine_t kengine;
 
+static void kengine_frame_start(kwindow *w);
+static void kengine_frame_physics(kwindow *w);
+static void kengine_parse_mouse_pos(kwindow *w);
+static void kengine_frame_scene_update(kwindow *w);
+static void kengine_frame_render(kwindow *w);
+static void kengine_frame_end(kwindow *w);
+
 static double kengine_calc_dt(double *last);
-static void kengine_start_frame(kwindow *w);
-static void kengine_end_frame(kwindow *w);
-static void kengine_parse_mouse_pos(kwindow *window);
-static void kengine_physics_update(kwindow *window, float dt);
+static void kengine_physics_update(kwindow *w, float dt);
 
 // LIFECYCLE
 void kengine_init(bool vsync_on) {
@@ -29,46 +33,40 @@ void kengine_init(bool vsync_on) {
 
 void kengine_run() {
     while (!kengine_should_close()) {
+        TracyCFrameMark;
+
         glfwPollEvents();
 
         for (int i = 0; i < kengine.window_count; ++i) {
+            TracyCZone(ctx, 1);
+            //TODO: TracyCFrameImage
+
             kwindow *w = kengine.windows[i];
+
             if (glfwWindowShouldClose(w->handle)) {
                 kengine_destroy_window(w);
                 continue;
             }
 
             // Физика
-            if (w->scene) {
-                float max_time = KENGINE_PHYSICS_DELTA * KENGINE_PHYSICS_ITERATION_LIMIT; // Считаем максимальный долг по времени
-                w->scene->physics_accumulator += kengine_calc_dt(&w->scene->physics_time); // Считаем долг по времени физики
-                w->scene->physics_accumulator = fminf(w->scene->physics_accumulator, max_time);
-                while (w->scene->physics_accumulator > KENGINE_PHYSICS_DELTA) { // Пока есть долг
-                    kengine_physics_update(w, KENGINE_PHYSICS_DELTA); // Update физики
-                    w->scene->physics_accumulator -= KENGINE_PHYSICS_DELTA;
-                }
-            }
+            kengine_frame_physics(w);
 
             // Начало кадра (выбор окна, очистка)
-            kengine_start_frame(w);
+            kengine_frame_start(w);
 
             // Обновляем позицию курсора в мире
-            if (w->scene) kengine_parse_mouse_pos(w);
+            kengine_parse_mouse_pos(w);
 
-            // Пользовательский update логики
-            if (w->scene && w->scene->update) {
-                w->scene->update_dt = kengine_calc_dt(&w->scene->update_time);
-                w->scene->update(w, (float)w->scene->update_dt);
-            }
+            // Сцена
+            kengine_frame_scene_update(w);
 
             // Рендер
-            if (w->scene) {
-                float alpha = w->scene->physics_accumulator / KENGINE_PHYSICS_DELTA;
-                kengine_render(w, alpha); 
-            }
+            kengine_frame_render(w); 
 
             // Конец кадра (свап, ресет ввода)
-            kengine_end_frame(w);
+            kengine_frame_end(w);
+
+            TracyCZoneEnd(ctx);
         }
     }
 }
@@ -83,6 +81,22 @@ int kengine_should_close() {
 }
 
 // PHYSICS
+static void kengine_frame_physics(kwindow *w) {
+    TracyCZone(ctx, 1);
+
+    if (!w->scene) return;
+
+    float max_time = KENGINE_PHYSICS_DELTA * KENGINE_PHYSICS_ITERATION_LIMIT; // Считаем максимальный долг по времени
+    w->scene->physics_accumulator += kengine_calc_dt(&w->scene->physics_time); // Считаем долг по времени физики
+    w->scene->physics_accumulator = fminf(w->scene->physics_accumulator, max_time);
+
+    while (w->scene->physics_accumulator > KENGINE_PHYSICS_DELTA) { // Пока есть долг
+        kengine_physics_update(w, KENGINE_PHYSICS_DELTA); // Update физики
+        w->scene->physics_accumulator -= KENGINE_PHYSICS_DELTA;
+    }
+
+    TracyCZoneEnd(ctx);
+}
 
 static void kengine_physics_update(kwindow *window, float dt) {
     kecs *ecs = &window->scene->ecs;
@@ -181,7 +195,6 @@ static void kengine_physics_update(kwindow *window, float dt) {
 }
 
 // ENTITIES
-
 bool kengine_point_inbound_rect(kwindow *window, kentity entity, vec2 v) {
     kecs *ecs = &window->scene->ecs;
     ktransform *transform = entity_get_transform(ecs, entity);
@@ -244,10 +257,27 @@ void kengine_attach_scene_to_window(kwindow *window, kscene *scene) {
                         );
 }
 
-void kengine_render(kwindow *w, float alpha) {
+static void kengine_frame_render(kwindow *w) {
+    TracyCZone(ctx, 1);
+
     if (!w->scene) return;
 
+    float alpha = w->scene->physics_accumulator / KENGINE_PHYSICS_DELTA;
+
     render_entities(w->renderer, &w->texture_manager, &w->scene->ecs, w->scene->ecs.entity_count, alpha);
+
+    TracyCZoneEnd(ctx);
+}
+
+static void kengine_frame_scene_update(kwindow *w) {
+    TracyCZone(ctx, 1);
+
+    if (!w->scene || !w->scene->update) return;
+
+    w->scene->update_dt = kengine_calc_dt(&w->scene->update_time);
+    w->scene->update(w, (float)w->scene->update_dt);
+
+    TracyCZoneEnd(ctx);
 }
 
 // WINDOWS
@@ -284,8 +314,12 @@ void kengine_destroy_all_windows() {
         kengine_destroy_window(kengine.windows[0]);
 }
 
-// STATICS
+// HELPERS
 static void kengine_parse_mouse_pos(kwindow *window) {
+    TracyCZone(ctx, 1);
+
+    if (!window->scene) return;
+
     if (window->width == 0 || window->height == 0) 
         return;
     float nx = (window->input.mouse_x / window->width) * 2 - 1;
@@ -295,6 +329,8 @@ static void kengine_parse_mouse_pos(kwindow *window) {
 
     window->scene->cursor.x = window->scene->camera.position.x + nx * (window->scene->camera.size.y * ratio * 0.5);
     window->scene->cursor.y = window->scene->camera.position.y + ny * (window->scene->camera.size.y * 0.5);
+
+    TracyCZoneEnd(ctx);
 }
 
 static double kengine_calc_dt(double *last) {
@@ -309,14 +345,22 @@ static double kengine_calc_dt(double *last) {
     return dt;
 }
 
-static void kengine_start_frame(kwindow *w) {
+static void kengine_frame_start(kwindow *w) {
+    TracyCZone(ctx, 1);
+
     window_pick(w);
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    TracyCZoneEnd(ctx);
 }
 
-static void kengine_end_frame(kwindow *w) {
+static void kengine_frame_end(kwindow *w) {
+    TracyCZone(ctx, 1);
+
     window_swap(w);
 
     window_reset_input(w);
+
+    TracyCZoneEnd(ctx);
 }
