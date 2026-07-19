@@ -1,5 +1,7 @@
 krozj_engine
+kengine
 .build/
+build/
 
 # Prerequisites
 *.d

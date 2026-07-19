@@ -23,26 +23,27 @@ void spawn_circ(kwindow *w, vec2 pos) {
 }
 
 void main_update(kwindow *w, float dt) {
-    static float frames = 0;
-    static float time = 0;
-    time += 1 * dt;
-    frames++;
-    if (time > 1.0f) {
-        printf("time %f fps %f\n", time, frames);
-        frames = 0;
-        time = 0;
-    }
+    // static float frames = 0;
+    // static float time = 0;
+    // time += 1 * dt;
+    // frames++;
+    // if (time > 1.0f) {
+    //     printf("time %f fps %f\n", time, frames);
+    //     frames = 0;
+    //     time = 0;
+    // }
+
+    // float radius = 10000.0f;
+    // vec2 center_of_gravity1 = (vec2){ 0, 0 };
+    // vec2 gravity_vector1 = vec2_sub(center_of_gravity1, transform->position);
+    // float dist = vec2_module(gravity_vector1);
+    // if (dist > radius + 1.0f) {
+    //     vec2 dir = vec2_normalize(gravity_vector1);
+    //     float force = 1000000000.0f / (dist);
+    //     physics->force = vec2_mul(dir, force);
+    // }
 
     vec2 cur = w->scene->cursor;
-
-    // ktransform *hero_transform = entity_get_transform(ecs, hero);
-    // printf("%f %f\n", hero_transform->position.x, hero_transform->position.y);
-
-    // float omega = 3.1415 * 2 / 1;
-    // ktransform *ground_transform = entity_get_transform(ecs, ground);
-    // if (ground_transform) {
-    //     entity_move(w, ground, (vec2) { ground_transform->position.x,  sin(time * omega)*200 - 200 });
-    // }
     
     if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
         entity_move(w, hero, cur);
@@ -62,11 +63,6 @@ void main_update(kwindow *w, float dt) {
     if (w->input.keys_pressed[GLFW_KEY_R]) {
         spawn_rect_static(w, cur);
     }
-
-    // if (kengine_entities_collide(w, hero, villain))
-    //     entity_set_color(w, villain, COLOR_RED);
-    // else
-    //     entity_set_color(w, villain, COLOR_BLUE);
 }
 
 
@@ -86,9 +82,6 @@ int main() {
     // entity_make_circ(w, hero, 128);
     entity_teleport(w, hero, (vec2){0, 1000});
     entity_make_dynamic(w, hero);
-
-    // villain = entity_create(w, "textures/texture.png");
-    // entity_teleport(w, villain, (vec2){300, 1000});
 
     // walls
     int width = 50000;
