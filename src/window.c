@@ -1,5 +1,6 @@
 #include <kengine/window.h>
 #include <kengine/glfw_callbacks.h>
+#include <imgui/imgui_layer.h>
 
 kwindow* window_create(const char *title, int width, int height) {
     kwindow *w = calloc(1, sizeof(kwindow));
@@ -22,6 +23,9 @@ kwindow* window_create(const char *title, int width, int height) {
     glViewport(0, 0, w->width, w->height);
 
     w->renderer = render_init();
+
+    // ImGui
+    imgui_init(w->handle);
 
     return w;
 }

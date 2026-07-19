@@ -10,7 +10,7 @@ CXX = g++
 
 # Флаги сборки (Проверка хедеров)
 CFLAGS += -Iinclude -MMD -MP 	
-CXXFLAGS += -MMD -MP
+CXXFLAGS += -Iinclude -MMD -MP
 CXXFLAGS += -Iexternal/imgui -Iexternal/imgui/backends 	# ImGui
 ifeq ($(DEBUG),1)	# DEBUG
 	CFLAGS += -Wall -ggdb -O0
@@ -27,22 +27,24 @@ endif
 LDFLAGS = -lGL -ldl -lglfw -lm
 
 # Исходные файлы
-SRC_C = src/collision.c			\
-		src/entity.c			\
-		src/gl.c				\
-		src/glfw_callbacks.c	\
-		src/kengine.c			\
-		src/render.c			\
-		src/scene.c				\
-		src/window.c			\
-		src/test.c				
-SRC_CXX = external/imgui/imgui.cpp 						\
-		external/imgui/imgui_widgets.cpp 				\
-		external/imgui/imgui_tables.cpp 				\
-		external/imgui/imgui_draw.cpp 					\
-		external/imgui/backends/imgui_impl_opengl3.cpp 	\
-		external/imgui/backends/imgui_impl_glfw.cpp 
-	
+SRC_C += src/collision.c
+SRC_C += src/entity.c
+SRC_C += src/gl.c
+SRC_C += src/glfw_callbacks.c
+SRC_C += src/kengine.c
+SRC_C += src/render.c
+SRC_C += src/scene.c
+SRC_C += src/window.c
+SRC_C += src/test.c
+
+SRC_CXX += external/imgui/imgui.cpp
+SRC_CXX += external/imgui/imgui_widgets.cpp
+SRC_CXX += external/imgui/imgui_tables.cpp
+SRC_CXX += external/imgui/imgui_draw.cpp
+SRC_CXX += external/imgui/backends/imgui_impl_opengl3.cpp
+SRC_CXX += external/imgui/backends/imgui_impl_glfw.cpp
+SRC_CXX += src/imgui_layer.cpp
+
 ifeq ($(TRACY),1)
 	SRC_CXX += external/tracy/public/TracyClient.cpp
 endif
@@ -65,12 +67,8 @@ TARGET = kengine
 # Стандартный контроль
 all: $(TARGET) 		# Проверка
 run: $(TARGET) 		# Запуск
-	@echo [Makefile] Debug Enabled: $(DEBUG)
-	@echo [Makefile] Tracy Enabled: $(TRACY)
 	./$(TARGET)
 clean:				# Очистка
-	rm -rf build/src/ $(TARGET)
-clean_all:			# Очистка
 	rm -rf build/ $(TARGET)
 debug:
 	$(MAKE) DEBUG=1

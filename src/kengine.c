@@ -1,5 +1,6 @@
 #include <kengine/kengine.h>
 #include <kengine/glfw_callbacks.h>
+#include <imgui/imgui_layer.h>
 
 kengine_t kengine;
 
@@ -62,6 +63,8 @@ void kengine_run() {
 
             // Рендер
             kengine_frame_render(w); 
+
+            imgui_test_window();
 
             // Конец кадра (свап, ресет ввода)
             kengine_frame_end(w);
@@ -352,11 +355,15 @@ static void kengine_frame_start(kwindow *w) {
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+    imgui_begin();
+
     TracyCZoneEnd(ctx);
 }
 
 static void kengine_frame_end(kwindow *w) {
     TracyCZone(ctx, 1);
+
+    imgui_end();
 
     window_swap(w);
 

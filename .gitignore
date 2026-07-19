@@ -2,6 +2,7 @@ krozj_engine
 kengine
 .build/
 build/
+*.ini
 
 # Prerequisites
 *.d
