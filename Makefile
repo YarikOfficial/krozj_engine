@@ -27,14 +27,14 @@ endif
 LDFLAGS = -lGL -ldl -lglfw -lm
 
 # Исходные файлы
-SRC_C += src/collision.c
-SRC_C += src/entity.c
-SRC_C += src/gl.c
-SRC_C += src/glfw_callbacks.c
-SRC_C += src/kengine.c
-SRC_C += src/render.c
-SRC_C += src/scene.c
-SRC_C += src/window.c
+SRC_C += src/kengine/collision.c
+SRC_C += src/kengine/entity.c
+SRC_C += src/kengine/glfw_callbacks.c
+SRC_C += src/kengine/kengine.c
+SRC_C += src/kengine/render.c
+SRC_C += src/kengine/scene.c
+SRC_C += src/kengine/window.c
+SRC_C += src/glad/gl.c
 SRC_C += src/test.c
 
 SRC_CXX += external/imgui/imgui.cpp
@@ -43,7 +43,7 @@ SRC_CXX += external/imgui/imgui_tables.cpp
 SRC_CXX += external/imgui/imgui_draw.cpp
 SRC_CXX += external/imgui/backends/imgui_impl_opengl3.cpp
 SRC_CXX += external/imgui/backends/imgui_impl_glfw.cpp
-SRC_CXX += src/imgui_layer.cpp
+SRC_CXX += src/imgui/imgui_layer.cpp
 
 ifeq ($(TRACY),1)
 	SRC_CXX += external/tracy/public/TracyClient.cpp
