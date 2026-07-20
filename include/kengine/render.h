@@ -3,7 +3,7 @@
 #include "core.h"
 
 typedef uint32_t kentity;
-typedef struct kecs kecs;
+typedef struct kscene kscene;
 
 typedef struct ktexture {
     GLuint id;
@@ -40,8 +40,8 @@ typedef struct krenderer {
 
 krenderer* render_init();
 
-GLuint render_load_texture(ktexture_manager *texture_manager, const char* path);
+GLuint render_load_texture(ktexture_manager *tm, const char* path);
 
-void render_update_2Dmatrix(krenderer *renderer, vec2 size, vec3 position, float far, float near);
+void render_update_2Dmatrix(krenderer *r, kscene *s);
 
-void render_entities(krenderer *renderer, ktexture_manager *texture_manager, kecs *ecs, uint32_t entity_count, float alpha);
+void render_entities(ktexture_manager *tm, kscene *s, krenderer *r, float alpha);

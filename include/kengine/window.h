@@ -1,11 +1,8 @@
 #pragma once
 
 #include "core.h"
-#include "render.h"
 
-typedef struct kscene kscene;
-
-typedef struct input_state {
+typedef struct kinput {
     unsigned char keys[GLFW_KEY_LAST + 1];
     unsigned char keys_pressed[GLFW_KEY_LAST + 1];
     unsigned char keys_released[GLFW_KEY_LAST + 1];
@@ -19,24 +16,17 @@ typedef struct input_state {
     unsigned char mouse_buttons[GLFW_MOUSE_BUTTON_LAST + 1];
     unsigned char mouse_buttons_pressed[GLFW_MOUSE_BUTTON_LAST + 1];
     unsigned char mouse_buttons_released[GLFW_MOUSE_BUTTON_LAST + 1];
-} input_state;
+} kinput;
 
 typedef struct kwindow {
     int width;
     int height;
-
     GLFWwindow* handle;
-
-    input_state input;
-
+    kinput input;
     bool is_active;
-
-    kscene *scene;
-    krenderer *renderer;
-    ktexture_manager texture_manager;
 } kwindow;
 
-kwindow* window_create(const char *title, int width, int height);
+kwindow* window_create(const char *title, int width, int height, void *user_pointer);
 
 void window_reset_input(kwindow *w);
 

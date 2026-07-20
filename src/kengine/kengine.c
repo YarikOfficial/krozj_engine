@@ -1,0 +1,354 @@
+#include <kengine/kengine.h>
+#include <kengine/glfw_callbacks.h>
+#include <imgui/imgui_layer.h>
+
+kengine_t kengine;
+
+static void kengine_frame_start();
+static void kengine_frame_physics();
+static void kengine_parse_mouse_pos();
+static void kengine_frame_scene_update();
+static void kengine_frame_render();
+static void kengine_frame_end();
+
+static double kengine_calc_dt(double *last);
+static void kengine_physics_update(float dt);
+
+// LIFECYCLE
+void kengine_run() {
+    while (!kengine_is_running()) {
+        TracyCFrameMark;
+        TracyCZone(ctx, 1);
+        //TODO: TracyCFrameImage
+        glfwPollEvents();
+        if (glfwWindowShouldClose(context_get_window(&kengine.context)->handle)) {
+            kengine_window_shutdown();
+            continue;
+        }
+        kengine_frame_physics();        // Физика
+        kengine_frame_start();          // Начало кадра (выбор окна, очистка)
+        kengine_parse_mouse_pos();      // Обновляем позицию курсора в мире
+        kengine_frame_scene_update();   // Сцена
+        kengine_frame_render();         // Рендер
+        imgui_test_window();
+        kengine_frame_end();            // Конец кадра (свап, ресет ввода)
+        TracyCZoneEnd(ctx);
+    }
+}
+
+void kengine_init(bool vsync_on) {
+    glfwSetErrorCallback(error_callback);
+
+    if (!glfwInit())
+        exit(EXIT_FAILURE);
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, OPENGL_VER_MAJ);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_VER_MIN);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    
+    kengine.running = true;
+
+    kengine.vsync_on = vsync_on;
+
+    kengine.gravity = KENGINE_DEFAULT_GRAVITY;
+}
+
+void kengine_shutdown() {
+    kengine_window_shutdown();
+    glfwTerminate();
+}
+
+int kengine_is_running() {
+    return !kengine.running;
+}
+
+// PHYSICS
+static void kengine_frame_physics() {
+    TracyCZone(ctx, 1);
+
+    kscene *s = context_get_scene(&kengine.context);
+
+    if (!s) return;
+
+    float max_time = KENGINE_PHYSICS_DELTA * KENGINE_PHYSICS_ITERATION_LIMIT; // Считаем максимальный долг по времени
+    s->physics_accumulator += kengine_calc_dt(&s->physics_time); // Считаем долг по времени физики
+    s->physics_accumulator = fminf(s->physics_accumulator, max_time);
+
+    while (s->physics_accumulator > KENGINE_PHYSICS_DELTA) { // Пока есть долг
+        kengine_physics_update(KENGINE_PHYSICS_DELTA); // Update физики
+        s->physics_accumulator -= KENGINE_PHYSICS_DELTA;
+    }
+
+    TracyCZoneEnd(ctx);
+}
+
+static void kengine_physics_update(float dt) {
+    kecs *ecs = &context_get_scene(&kengine.context)->ecs;
+
+    dt /= KENGINE_PHYSICS_SUBSTEPS;
+
+    for (int step = 0; step < KENGINE_PHYSICS_SUBSTEPS; ++step) {
+        for (kentity p = 0; p < ecs->physics_count; ++p) {
+            kphysics *physics = &ecs->physics[p];
+
+            if (physics->mode == PHYSICS_STATIC) continue;
+
+            kentity entity = ecs->physics_to_entity[p];
+            ktransform *transform = entity_get_transform(ecs, entity);
+            if (!transform) continue;
+
+            if (step == 0) transform->position_previous = transform->position;
+
+            if (physics->mode == PHYSICS_KINEMATIC) continue;
+
+            // Считаем физические параметры объектов
+            if (physics->mass != 0) {
+                physics->force.y -= physics->mass * kengine.gravity;
+                physics->velocity.x += physics->force.x / physics->mass * dt;
+                physics->velocity.y += physics->force.y / physics->mass * dt;
+            }
+
+            transform->position.x += physics->velocity.x * dt;
+            transform->position.y += physics->velocity.y * dt;
+
+            physics->force = (vec2){ 0.0f, 0.0f };
+        }
+
+        // Строим пространственную хеш-сетку
+        kcell_map_bucket cell_map[CELL_MAP_LIMIT] = {};
+        cell_map_build(cell_map, ecs);
+
+        // Хеш-таблица пар столкновений для дедупликации
+        static kpair_map_bucket collision_pairs[KPAIR_MAP_LIMIT];
+        for (int i = 0; i < KPAIR_MAP_LIMIT; ++i) {
+            collision_pairs[i].count = 0;
+        }
+
+        // Обнаруживаем и решаем коллизии
+        static kcollision collisions[KENGINE_COLLISIONS_LIMIT];
+        int collision_count = 0;
+
+        bool limit_reached = false;
+        for (uint32_t hash = 0; hash < CELL_MAP_LIMIT && !limit_reached; ++hash) {
+            if (cell_map[hash].count == 0) continue;
+
+            for (uint32_t ca = 0; ca + 1 < cell_map[hash].count && !limit_reached; ++ca)
+            for (uint32_t cb = ca + 1; cb < cell_map[hash].count && !limit_reached; ++cb) {
+                uint32_t ta = cell_map[hash].array[ca];
+                uint32_t tb = cell_map[hash].array[cb];
+
+                // Пропускаем уже обработанные пары
+                uint32_t hash = kpair_map_get_hash(ta, tb); 
+                if (pair_map_bucket_check(&collision_pairs[hash], (kpair) {ta, tb })) continue;
+                pair_map_bucket_add(&collision_pairs[hash], (kpair) {ta, tb });
+
+                ktransform *transform_a = &ecs->transform[ta];
+                ktransform *transform_b = &ecs->transform[tb];
+
+                kentity entity_a = ecs->transform_to_entity[ta];
+                kentity entity_b = ecs->transform_to_entity[tb];
+
+                if (entity_is_static(context_get_scene(&kengine.context), entity_a) && 
+                    entity_is_static(context_get_scene(&kengine.context), entity_b)) continue;
+
+                kcollider *collider_a = entity_get_collider(ecs, entity_a);
+                kcollider *collider_b = entity_get_collider(ecs, entity_b);
+                if (!collider_a || !collider_b) continue;
+
+                if (collision_check(collider_a, collider_b, transform_a->position, transform_b->position)) {
+                    collisions[collision_count].a = entity_a;
+                    collisions[collision_count].b = entity_b;
+                    collisions[collision_count].ecs = ecs;
+                    collision_generate(&collisions[collision_count]);
+                    collision_count++;
+                }
+
+                if (collision_count >= KENGINE_COLLISIONS_LIMIT) { limit_reached = true; }
+            }
+        }
+
+        // Решаем импульс
+        for (int iter = 0; iter < KENGINE_IMPULSE_ITERATIONS; ++iter)
+        for (int i = 0; i < collision_count; ++i) {
+            collision_solve_impulse(&collisions[i]);
+        }
+        // Решаем позицию
+        for (int i = 0; i < collision_count; ++i) {
+            collision_solve_positon(&collisions[i]);
+        }
+    }
+}
+
+// ENTITIES
+bool kengine_point_inbound_rect(kentity entity, vec2 v) {
+    kecs *ecs = &context_get_scene(&kengine.context)->ecs;
+    ktransform *transform = entity_get_transform(ecs, entity);
+    kcollider *collider = entity_get_collider(ecs, entity);
+
+    return (v.x < transform->position.x + collider->rect.half_size.x &&\
+        v.x > transform->position.x - collider->rect.half_size.x &&\
+        v.y < transform->position.y + collider->rect.half_size.x &&\
+        v.y > transform->position.y - collider->rect.half_size.x);
+}
+
+bool kengine_entities_collide(kentity a, kentity b) {
+    kecs *ecs = &context_get_scene(&kengine.context)->ecs;
+    kcollider *collider_a = entity_get_collider(ecs, a);
+    kcollider *collider_b = entity_get_collider(ecs, b);
+    ktransform *transform_a = entity_get_transform(ecs, a);
+    ktransform *transform_b = entity_get_transform(ecs, b);
+
+    return collision_check(collider_a, collider_b, 
+                           transform_a->position, transform_b->position);
+}
+
+// SCENES & RENDER
+void kengine_move_camera(float x, float y, float z) {
+    kscene *s = context_get_scene(&kengine.context);
+    s->camera.position = (vec3){x, y, z};
+    render_update_2Dmatrix(context_get_renderer(&kengine.context), 
+                           context_get_scene(&kengine.context));
+}
+void kengine_resize_camera(float width, float height) {
+    kcamera *c = &context_get_scene(&kengine.context)->camera;
+    kwindow *w = context_get_window(&kengine.context);
+
+    c->size = (vec2){ width, height };
+    float ratio = (float)w->width / w->height;
+    c->size.x = c->size.y * ratio;
+    render_update_2Dmatrix(context_get_renderer(&kengine.context), 
+                           context_get_scene(&kengine.context));
+}
+
+void kengine_scene_change(kscene *scene) {
+    kscene *s = context_get_scene(&kengine.context);
+    kwindow *w = context_get_window(&kengine.context);
+
+    if (s && scene != s)
+        scene_delete(s);
+    kengine.context.scene = scene;
+
+    float ratio = (float)w->width / w->height;
+    scene->camera.size.x = scene->camera.size.y * ratio;
+
+    render_update_2Dmatrix(context_get_renderer(&kengine.context), 
+                           context_get_scene(&kengine.context));
+}
+
+static void kengine_frame_render() {
+    TracyCZone(ctx, 1);
+
+    kscene *s = context_get_scene(&kengine.context);
+
+    if (!s) return;
+
+    float alpha = s->physics_accumulator / KENGINE_PHYSICS_DELTA;
+
+    render_entities(context_get_texture_manager(&kengine.context),
+                    context_get_scene(&kengine.context),
+                    context_get_renderer(&kengine.context), 
+                    alpha);
+
+    TracyCZoneEnd(ctx);
+}
+
+static void kengine_frame_scene_update() {
+    TracyCZone(ctx, 1);
+
+    kscene *s = context_get_scene(&kengine.context);
+    kwindow *w = context_get_window(&kengine.context);
+
+    if (!s || !s->update) return;
+
+    s->update_dt = kengine_calc_dt(&s->update_time);
+    s->update(&kengine.context);
+
+    TracyCZoneEnd(ctx);
+}
+
+// WINDOWS
+void kengine_window_init(const char *title, int width, int height, 
+                                    void (*update)(kcontext *ctx)) {
+    kengine.context.window = window_create(title, width, height, &kengine.context);
+    glfwSwapInterval(kengine.vsync_on ? 1 : 0);
+
+    kengine.context.renderer = render_init();
+    kengine.context.texture_manager = calloc(1, sizeof(ktexture_manager));
+
+    kscene *scene = scene_create(update);
+    kengine_scene_change(scene);
+
+    imgui_init(kengine.context.window->handle);
+}
+
+void kengine_window_shutdown() {   
+    imgui_shutdown();
+
+    ktexture_manager *tm = context_get_texture_manager(&kengine.context);
+    for (int i = 0; i < tm->texture_count; ++i)
+        free(tm->textures[i].path);
+    free(kengine.context.renderer);
+    free(kengine.context.texture_manager);
+    scene_delete(kengine.context.scene);
+    window_destroy(kengine.context.window);
+
+    kengine.running = false;
+}
+
+// HELPERS
+static void kengine_parse_mouse_pos() {
+    TracyCZone(ctx, 1);
+    kwindow *w = context_get_window(&kengine.context);
+    kscene *s = context_get_scene(&kengine.context);
+    kinput *i = &w->input;
+
+    if (!s) return;
+
+    if (w->width == 0 || w->height == 0) 
+        return;
+    float nx = (i->mouse_x / w->width) * 2 - 1;
+    float ny = 1 - (i->mouse_y / w->height) * 2;
+
+    float ratio = (float)w->width / w->height;
+
+    s->cursor.x = s->camera.position.x + nx * (s->camera.size.y * ratio * 0.5);
+    s->cursor.y = s->camera.position.y + ny * (s->camera.size.y * 0.5);
+
+    TracyCZoneEnd(ctx);
+}
+
+static double kengine_calc_dt(double *last) {
+    double now = glfwGetTime();
+
+    if (last == 0) *last = now;
+
+    double dt = (now - *last);
+    
+    *last = now;
+    
+    return dt;
+}
+
+static void kengine_frame_start() {
+    TracyCZone(ctx, 1);
+
+    window_pick(context_get_window(&kengine.context));
+
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    imgui_begin();
+
+    TracyCZoneEnd(ctx);
+}
+
+static void kengine_frame_end() {
+    TracyCZone(ctx, 1);
+
+    imgui_end();
+
+    window_swap(context_get_window(&kengine.context));
+
+    window_reset_input(context_get_window(&kengine.context));
+
+    TracyCZoneEnd(ctx);
+}

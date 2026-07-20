@@ -1,5 +1,6 @@
 krozj_engine
 kengine
+!src/kengine
 .build/
 build/
 *.ini

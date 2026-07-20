@@ -3,7 +3,7 @@
 #include "core.h"
 #include "entity.h"
 
-typedef struct kwindow kwindow;
+typedef struct kcontext kcontext;
 
 typedef struct kcamera {
     vec3 position;
@@ -18,12 +18,12 @@ typedef struct kscene {
     kcamera camera;
     vec2 cursor;
 
-    void (*update)(kwindow *window, float dt);
+    void (*update)(kcontext *ctx);
     double update_time;
     double update_dt;
     double physics_time;
     double physics_accumulator;
 } kscene;
 
-kscene* scene_create(void (*update)(kwindow *window, float dt));
+kscene* scene_create(void (*update)(kcontext *ctx));
 void scene_delete(kscene *scene);
