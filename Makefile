@@ -61,7 +61,7 @@ OBJ = $(OBJ_C) $(OBJ_CXX)
 -include $(OBJ:.o=.d)
 
 # Цель
-TARGET = kengine
+TARGET = build/kengine
 
 ### СБОРКА ###
 # Цели игнорируют файлы
