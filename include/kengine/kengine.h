@@ -27,8 +27,9 @@ void kengine_run();
 void kengine_shutdown();
 
 // Wind*ws
-void kengine_window_init(const char *title, int width, int height, \
-                        void (*update)(float dt));
+void kengine_window_init(const char *title, int width, int height, 
+                                void (*callback_frame)(float dt),
+                            void (*callback_physics)(float dt));
 void kengine_window_shutdown();
 
 // Camera

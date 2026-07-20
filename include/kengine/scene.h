@@ -18,12 +18,14 @@ typedef struct kscene {
     kcamera camera;
     vec2 cursor;
 
-    void (*update)(float dt);
+    void (*callback_frame)(float dt);
     double update_time;
     double update_dt;
+    void (*callback_physics)(float dt);
     double physics_time;
     double physics_accumulator;
 } kscene;
 
-kscene* scene_create(void (*update)(float dt));
+kscene* scene_create(void (*callback_frame)(float dt),
+                     void (*callback_physics)(float dt));
 void scene_delete(kscene *scene);

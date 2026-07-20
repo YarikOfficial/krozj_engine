@@ -1,13 +1,15 @@
 #include <kengine/scene.h>
 #include <kengine/entity.h>
 
-kscene* scene_create(void (*update)(float dt)) {
+kscene* scene_create(void (*callback_frame)(float dt), 
+                     void (*callback_physics)(float dt)) {
     kscene *scene = calloc(1, sizeof(kscene));
     scene->camera.size = (vec2){CAMERA_DEFAULT_WIDTH, CAMERA_DEFAULT_HEIGHT};
     scene->camera.far = 1000.0f;
     scene->camera.near = -1000.0f;
 
-    scene->update = update;
+    scene->callback_frame = callback_frame;
+    scene->callback_physics = callback_physics;
 
     kecs *ecs = &scene->ecs;
     ecs->entity_count = 0;

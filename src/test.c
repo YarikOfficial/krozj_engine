@@ -23,8 +23,11 @@ void spawn_circ(vec2 pos) {
     kengine_entity_teleport(new, pos);
     kengine_entity_set_color(new, COLOR_GREEN);
 }
+void physics_update(float dt) {
+    
+}
 
-void main_update(float dt) {
+void update(float dt) {
     // static float frames = 0;
     // static float time = 0;
     // time += 1 * dt;
@@ -74,7 +77,7 @@ void main_update(float dt) {
 int main() {
     kengine_init(true);
 
-    kengine_window_init("main", 640, 480, main_update);
+    kengine_window_init("main", 640, 480, update, physics_update);
 
     // balls
     for (int i = 0; i < 32; ++i)

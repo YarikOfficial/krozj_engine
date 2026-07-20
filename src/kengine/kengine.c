@@ -77,6 +77,8 @@ static void kengine_frame_physics() {
     while (s->physics_accumulator > KENGINE_PHYSICS_DELTA) { // Пока есть долг
         kengine_physics_update(KENGINE_PHYSICS_DELTA); // Update физики
         s->physics_accumulator -= KENGINE_PHYSICS_DELTA;
+
+        s->callback_physics(KENGINE_PHYSICS_DELTA);
     }
 
     TracyCZoneEnd(ctx);
@@ -333,17 +335,20 @@ static void kengine_frame_scene_update() {
     kscene *s = context_get_scene(&kengine.context);
     kwindow *w = context_get_window(&kengine.context);
 
-    if (!s || !s->update) return;
+    if (!s || !s->callback_frame) return;
 
     s->update_dt = kengine_calc_dt(&s->update_time);
-    s->update(s->update_dt);
+    s->callback_frame(s->update_dt);
 
     TracyCZoneEnd(ctx);
 }
 
 // WINDOWS
 void kengine_window_init(const char *title, int width, int height, 
-                                    void (*update)(float dt)) {
+                                void (*callback_frame)(float dt),
+                                void (*callback_physics)(float dt)) {
+    if (kengine.context.window) return;
+
     kengine.context.window = window_create(title, width, height, &kengine.context);
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
 
@@ -351,7 +356,7 @@ void kengine_window_init(const char *title, int width, int height,
     kengine.context.texture_manager = calloc(1, sizeof(ktexture_manager));
     kengine.context.input = calloc(1, sizeof(kinput));
 
-    kscene *scene = scene_create(update);
+    kscene *scene = scene_create(callback_frame, callback_physics);
     kengine_scene_change(scene);
 
     imgui_init(kengine.context.window->handle);
