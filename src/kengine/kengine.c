@@ -179,6 +179,23 @@ static void kengine_physics_update(float dt) {
     }
 }
 
+// INPUT
+bool kengine_key_down(int key) {
+    return context_get_input(&kengine.context)->keys[key];
+}
+bool kengine_key_pressed(int key) {
+    return context_get_input(&kengine.context)->keys_pressed[key];
+}
+bool kengine_mouse_down(int button) {
+    return context_get_input(&kengine.context)->mouse_buttons[button];
+}
+bool kengine_mouse_pressed(int button) {
+    return context_get_input(&kengine.context)->mouse_buttons_pressed[button];
+}
+vec2 kengine_get_cursor() {
+    return context_get_scene(&kengine.context)->cursor;
+}
+
 // ENTITIES
 bool kengine_point_inbound_rect(kentity entity, vec2 v) {
     kecs *ecs = &context_get_scene(&kengine.context)->ecs;
@@ -253,15 +270,20 @@ void kengine_entity_set_color(kentity e, kcolor color) {
     entity_set_color(context_get_scene(&kengine.context), e, color);
 }
 
-// SCENES & RENDER
+// CAMERA
+kcamera* kengine_get_camera() {
+    return &context_get_scene(&kengine.context)->camera;
+}
+
 void kengine_move_camera(float x, float y, float z) {
     kscene *s = context_get_scene(&kengine.context);
     s->camera.position = (vec3){x, y, z};
     render_update_2Dmatrix(context_get_renderer(&kengine.context), 
                            context_get_scene(&kengine.context));
 }
+
 void kengine_resize_camera(float width, float height) {
-    kcamera *c = &context_get_scene(&kengine.context)->camera;
+    kcamera *c = kengine_get_camera();
     kwindow *w = context_get_window(&kengine.context);
 
     c->size = (vec2){ width, height };
@@ -271,6 +293,7 @@ void kengine_resize_camera(float width, float height) {
                            context_get_scene(&kengine.context));
 }
 
+// SCENES
 void kengine_scene_change(kscene *scene) {
     kscene *s = context_get_scene(&kengine.context);
     kwindow *w = context_get_window(&kengine.context);
@@ -286,6 +309,7 @@ void kengine_scene_change(kscene *scene) {
                            context_get_scene(&kengine.context));
 }
 
+// RENDER
 static void kengine_frame_render() {
     TracyCZone(ctx, 1);
 
@@ -312,19 +336,20 @@ static void kengine_frame_scene_update() {
     if (!s || !s->update) return;
 
     s->update_dt = kengine_calc_dt(&s->update_time);
-    s->update(&kengine.context);
+    s->update(s->update_dt);
 
     TracyCZoneEnd(ctx);
 }
 
 // WINDOWS
 void kengine_window_init(const char *title, int width, int height, 
-                                    void (*update)(kcontext *ctx)) {
+                                    void (*update)(float dt)) {
     kengine.context.window = window_create(title, width, height, &kengine.context);
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
 
     kengine.context.renderer = render_init();
     kengine.context.texture_manager = calloc(1, sizeof(ktexture_manager));
+    kengine.context.input = calloc(1, sizeof(kinput));
 
     kscene *scene = scene_create(update);
     kengine_scene_change(scene);
@@ -351,7 +376,7 @@ static void kengine_parse_mouse_pos() {
     TracyCZone(ctx, 1);
     kwindow *w = context_get_window(&kengine.context);
     kscene *s = context_get_scene(&kengine.context);
-    kinput *i = &w->input;
+    kinput *i = context_get_input(&kengine.context);
 
     if (!s) return;
 
@@ -399,7 +424,7 @@ static void kengine_frame_end() {
 
     window_swap(context_get_window(&kengine.context));
 
-    window_reset_input(context_get_window(&kengine.context));
+    context_reset_input(&kengine.context);
 
     TracyCZoneEnd(ctx);
 }

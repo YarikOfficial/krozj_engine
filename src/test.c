@@ -24,7 +24,7 @@ void spawn_circ(vec2 pos) {
     kengine_entity_set_color(new, COLOR_GREEN);
 }
 
-void main_update(kcontext *ctx) {
+void main_update(float dt) {
     // static float frames = 0;
     // static float time = 0;
     // time += 1 * dt;
@@ -45,26 +45,28 @@ void main_update(kcontext *ctx) {
     //     physics->force = vec2_mul(dir, force);
     // }
 
-    vec2 cur = kengine.context.scene->cursor;
-    kwindow *w = context_get_window(&kengine.context);
-    kscene *s = context_get_scene(&kengine.context);
+    vec2 cur = kengine_get_cursor();
 
-    if (w->input.mouse_buttons[GLFW_MOUSE_BUTTON_LEFT]) {
+    kcamera *c = kengine_get_camera();
+    vec2 csize = c->size;
+    vec3 cpos = c->position;
+
+    if (kengine_mouse_down(GLFW_MOUSE_BUTTON_LEFT)) {
         kengine_entity_move(hero, cur);
     }
-    if (w->input.mouse_buttons_pressed[GLFW_MOUSE_BUTTON_RIGHT]) {
-        kengine_move_camera(cur.x, cur.y, s->camera.position.z);
+    if (kengine_mouse_pressed(GLFW_MOUSE_BUTTON_RIGHT)) {
+        kengine_move_camera(cur.x, cur.y, cpos.z);
     }
-    if (w->input.keys_pressed[GLFW_KEY_EQUAL]) {
-        kengine_resize_camera(s->camera.size.x - 1500.0, s->camera.size.y - 1500.0);
+    if (kengine_key_pressed(GLFW_KEY_EQUAL)) {
+        kengine_resize_camera(csize.x - 1500.0, csize.y - 1500.0);
     }
-    if (w->input.keys_pressed[GLFW_KEY_MINUS]) {
-        kengine_resize_camera(s->camera.size.x + 1500.0, s->camera.size.y + 1500.0);
+    if (kengine_key_pressed(GLFW_KEY_MINUS)) {
+        kengine_resize_camera(csize.x + 1500.0, csize.y + 1500.0);
     }
-    if (w->input.keys_pressed[GLFW_KEY_C]) {
+    if (kengine_key_pressed(GLFW_KEY_C)) {
         spawn_circ(cur);
     }
-    if (w->input.keys_pressed[GLFW_KEY_R]) {
+    if (kengine_key_pressed(GLFW_KEY_R)) {
         spawn_rect_static(cur);
     }
 }

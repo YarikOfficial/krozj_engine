@@ -12,7 +12,7 @@ CC = gcc
 CXX = g++
 
 # Флаги сборки (Проверка хедеров)
-CFLAGS += -Iinclude -MMD -MP 	
+CFLAGS += -Iinclude -MMD -MP
 CXXFLAGS += -Iinclude -MMD -MP
 CXXFLAGS += -Iexternal/imgui -Iexternal/imgui/backends 	# ImGui
 ifeq ($(DEBUG),1)	# DEBUG

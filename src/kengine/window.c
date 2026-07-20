@@ -24,15 +24,6 @@ kwindow* window_create(const char *title, int width, int height, void *user_poin
     return w;
 }
 
-void window_reset_input(kwindow *w) {
-    memset(w->input.keys_pressed, 0, sizeof(w->input.keys_pressed));
-    memset(w->input.keys_released, 0, sizeof(w->input.keys_released));
-    memset(w->input.mouse_buttons_pressed, 0, sizeof(w->input.mouse_buttons_pressed));
-    memset(w->input.mouse_buttons_released, 0, sizeof(w->input.mouse_buttons_released));
-    w->input.mouse_dx_accumulated = 0;
-    w->input.mouse_dy_accumulated = 0;
-}
-
 void window_swap(kwindow *w) {
     window_pick(w);
     glfwSwapBuffers(w->handle); // Обмениваем буферы кадров

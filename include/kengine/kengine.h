@@ -28,16 +28,24 @@ void kengine_shutdown();
 
 // Wind*ws
 void kengine_window_init(const char *title, int width, int height, \
-                        void (*update)(kcontext *context));
+                        void (*update)(float dt));
 void kengine_window_shutdown();
 
 // Camera
+kcamera* kengine_get_camera();
 void kengine_move_camera(float x, float y, float z);
 void kengine_resize_camera(float width, float height);
 
 // Collision
 bool kengine_entities_collide(kentity a, kentity b);
 bool kengine_point_inbound_rect(kentity entity, vec2 v);
+
+// Input
+bool kengine_key_down(int key);
+bool kengine_key_pressed(int key);
+bool kengine_mouse_down(int button);
+bool kengine_mouse_pressed(int button);
+vec2 kengine_get_cursor();
 
 // Entities
 kentity kengine_entity_create(const char *path);
