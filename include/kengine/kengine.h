@@ -38,3 +38,27 @@ void kengine_resize_camera(float width, float height);
 // Collision
 bool kengine_entities_collide(kentity a, kentity b);
 bool kengine_point_inbound_rect(kentity entity, vec2 v);
+
+// Entities
+kentity kengine_entity_create(const char *path);
+
+void kengine_entity_delete(kentity e);
+
+void kengine_entity_move(kentity e, vec2 position);
+void kengine_entity_teleport(kentity e, vec2 position);
+
+void kengine_entity_make_circ(kentity e, float r);
+void kengine_entity_make_rect(kentity e, vec2 size);
+
+void kengine_entity_set_collider_circ(kentity e, float radius);
+void kengine_entity_set_collider_rect(kentity e, vec2 size);
+
+bool kengine_entity_is_static(kentity e);
+bool kengine_entity_is_kinematic(kentity e);
+bool kengine_entity_is_dynamic(kentity e);
+
+void kengine_entity_make_static(kentity e);
+void kengine_entity_make_kinematic(kentity e);
+void kengine_entity_make_dynamic(kentity e);
+
+void kengine_entity_set_color(kentity e, kcolor color);

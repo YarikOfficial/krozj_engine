@@ -16,13 +16,13 @@ static void kengine_physics_update(float dt);
 
 // LIFECYCLE
 void kengine_run() {
-    while (!kengine_is_running()) {
+    while (kengine_is_running()) {
         TracyCFrameMark;
         TracyCZone(ctx, 1);
         //TODO: TracyCFrameImage
         glfwPollEvents();
         if (glfwWindowShouldClose(context_get_window(&kengine.context)->handle)) {
-            kengine_window_shutdown();
+            kengine.running = false;
             continue;
         }
         kengine_frame_physics();        // Физика
@@ -59,7 +59,7 @@ void kengine_shutdown() {
 }
 
 int kengine_is_running() {
-    return !kengine.running;
+    return kengine.running;
 }
 
 // PHYSICS
@@ -200,6 +200,57 @@ bool kengine_entities_collide(kentity a, kentity b) {
 
     return collision_check(collider_a, collider_b, 
                            transform_a->position, transform_b->position);
+}
+
+// ENTITY API
+kentity kengine_entity_create(const char *path) {
+    return entity_create(
+        context_get_scene(&kengine.context),
+        context_get_texture_manager(&kengine.context),
+        path
+    );
+}
+void kengine_entity_delete(kentity e) {
+    entity_delete(context_get_scene(&kengine.context), e);
+}
+void kengine_entity_move(kentity e, vec2 position) {
+    entity_move(context_get_scene(&kengine.context), e, position);
+}
+void kengine_entity_teleport(kentity e, vec2 position) {
+    entity_teleport(context_get_scene(&kengine.context), e, position);
+}
+void kengine_entity_make_circ(kentity e, float r) {
+    entity_make_circ(context_get_scene(&kengine.context), e, r);
+}
+void kengine_entity_make_rect(kentity e, vec2 size) {
+    entity_make_rect(context_get_scene(&kengine.context), e, size);
+}
+void kengine_entity_set_collider_circ(kentity e, float radius) {
+    entity_set_collider_circ(context_get_scene(&kengine.context), e, radius);
+}
+void kengine_entity_set_collider_rect(kentity e, vec2 size) {
+    entity_set_collider_rect(context_get_scene(&kengine.context), e, size);
+}
+bool kengine_entity_is_static(kentity e) {
+    return entity_is_static(context_get_scene(&kengine.context), e);
+}
+bool kengine_entity_is_kinematic(kentity e) {
+    return entity_is_kinematic(context_get_scene(&kengine.context), e);
+}
+bool kengine_entity_is_dynamic(kentity e) {
+    return entity_is_dynamic(context_get_scene(&kengine.context), e);
+}
+void kengine_entity_make_static(kentity e) {
+    entity_make_static(context_get_scene(&kengine.context), e);
+}
+void kengine_entity_make_kinematic(kentity e) {
+    entity_make_kinematic(context_get_scene(&kengine.context), e);
+}
+void kengine_entity_make_dynamic(kentity e) {
+    entity_make_dynamic(context_get_scene(&kengine.context), e);
+}
+void kengine_entity_set_color(kentity e, kcolor color) {
+    entity_set_color(context_get_scene(&kengine.context), e, color);
 }
 
 // SCENES & RENDER
