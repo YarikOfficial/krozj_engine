@@ -117,7 +117,7 @@ static void kengine_physics_update(float dt) {
         }
 
         // Строим пространственную хеш-сетку
-        kcell_map_bucket cell_map[CELL_MAP_LIMIT] = {};
+        static kcell_map_bucket cell_map[CELL_MAP_LIMIT] = {};
         cell_map_build(cell_map, ecs);
 
         // Хеш-таблица пар столкновений для дедупликации

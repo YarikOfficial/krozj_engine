@@ -72,10 +72,10 @@ void update(float dt) {
         kengine_move_camera(cur.x, cur.y, cpos.z);
     }
     if (kengine_key_pressed(GLFW_KEY_EQUAL)) {
-        kengine_resize_camera(csize.x - 1500.0, csize.y - 1500.0);
+        kengine_resize_camera(csize.x - 10000.0, csize.y - 10000.0);
     }
     if (kengine_key_pressed(GLFW_KEY_MINUS)) {
-        kengine_resize_camera(csize.x + 1500.0, csize.y + 1500.0);
+        kengine_resize_camera(csize.x + 10000.0, csize.y + 10000.0);
     }
     if (kengine_key_pressed(GLFW_KEY_C)) {
         spawn_circ(cur);
@@ -96,8 +96,8 @@ int main() {
     kengine_resize_camera(50000, 50000);
 
     // balls
-    for (int i = 0; i < 32; ++i)
-    for (int j = 0; j < 64; ++j) {
+    for (int i = 0; i < 16; ++i)
+    for (int j = 0; j < 16; ++j) {
         spawn_circ((vec2){ -1800 + 5000 * i, 1000 + 5000 * j});
     }
 

@@ -35,6 +35,12 @@ void scene_delete(kscene *scene) {
 
     kecs *ecs = &scene->ecs;
 
+    free(ecs->collider);
+    free(ecs->material);
+    free(ecs->physics);
+    free(ecs->render);
+    free(ecs->transform);
+
     free(ecs->collider_to_entity);
     free(ecs->material_to_entity);
     free(ecs->physics_to_entity);

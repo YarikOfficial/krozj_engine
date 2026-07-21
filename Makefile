@@ -5,7 +5,9 @@
 # Опции
 DEBUG ?= 0
 TRACY ?= 0
-TRACY_PATH = external/tracy/profiler/build/tracy-profiler
+ASAN  ?= 0
+TRACY_PATH 	 ?= external/tracy/profiler/build/tracy-profiler
+ASAN_OPTIONS ?= log_path=asan.log
 
 # Компиляторы
 CC = gcc
@@ -15,6 +17,9 @@ CXX = g++
 CFLAGS += -Iinclude -MMD -MP
 CXXFLAGS += -Iinclude -MMD -MP
 CXXFLAGS += -Iexternal/imgui -Iexternal/imgui/backends 	# ImGui
+# Флаги линковки	OpenGL DynamicLoader GLFW Math
+LDFLAGS = -lGL -ldl -lglfw -lm
+# Условные флаги
 ifeq ($(DEBUG),1)	# DEBUG
 	CFLAGS += -Wall -ggdb -O0
 	CXXFLAGS += -Wall -ggdb -O0
@@ -22,12 +27,15 @@ else
 	CFLAGS += -O3
 	CXXFLAGS += -O3
 endif
+ifeq ($(ASAN),1)	# ASAN + LSAN
+	CFLAGS += -fsanitize=address -fno-omit-frame-pointer -g
+	CXXFLAGS += -fsanitize=address -fno-omit-frame-pointer -g
+	LDFLAGS += -fsanitize=address
+endif
 ifeq ($(TRACY),1)	# TRACY
 	CFLAGS += -Iexternal/tracy/public -DTRACY_ENABLE
 	CXXFLAGS += -Iexternal/tracy/public -DTRACY_ENABLE
 endif
-# Флаги линковки	OpenGL DynamicLoader GLFW Math
-LDFLAGS = -lGL -ldl -lglfw -lm
 
 # Исходные файлы
 SRC_C += src/kengine/collision.c
@@ -65,7 +73,7 @@ TARGET = build/kengine
 
 ### СБОРКА ###
 # Цели игнорируют файлы
-.PHONY: all run clean clean_all debug tracy
+.PHONY: all run clean clean_all debug tracy asan
 
 # Стандартный контроль
 all: $(TARGET) 		# Проверка
@@ -79,6 +87,8 @@ tracy:
 	$(MAKE) TRACY=1
 	$(TRACY_PATH) &
 	./$(TARGET)
+asan:
+	$(MAKE) DEBUG=1 ASAN=1
 
 # Линковка
 $(TARGET): $(OBJ)

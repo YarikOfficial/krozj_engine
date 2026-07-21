@@ -1,6 +1,8 @@
 .build/
 build/
 *.ini
+*.txt
+*.log
 
 # Prerequisites
 *.d
