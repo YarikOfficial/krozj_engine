@@ -24,30 +24,41 @@ void spawn_circ(vec2 pos) {
     kengine_entity_set_color(new, COLOR_GREEN);
 }
 void physics_update(float dt) {
-    
+    kscene *s = context_get_scene(&kengine.context);
+    kecs *ecs = &s->ecs;
+
+    for (int pa = 0; pa + 1 < ecs->physics_count; ++pa)
+    for (int pb = pa + 1; pb < ecs->physics_count; ++pb) {
+        kphysics *physics_a = &ecs->physics[pa];
+        kphysics *physics_b = &ecs->physics[pb];
+        if (physics_a->mode == PHYSICS_STATIC &&
+            physics_b->mode == PHYSICS_STATIC)
+            continue;
+
+        kentity entity_a = ecs->physics_to_entity[pa];
+        kentity entity_b = ecs->physics_to_entity[pb];
+
+        ktransform *transform_a = entity_get_transform(ecs, entity_a);
+        ktransform *transform_b = entity_get_transform(ecs, entity_b);
+
+        vec2 ab = vec2_sub(transform_b->position, 
+                           transform_a->position);
+        vec2 dir = vec2_normalize(ab);
+
+        float G = 500000.0f;
+        float mm = physics_a->mass * physics_b->mass;
+        float R2 = vec2_dot(ab, ab);
+        if (R2 < 1.0f)
+            continue;
+
+        float F_G = G * mm / R2;
+
+        physics_a->force = vec2_add(physics_a->force, vec2_mul(dir, F_G));
+        physics_b->force = vec2_add(physics_b->force, vec2_mul(dir, -F_G));
+    }
 }
 
 void update(float dt) {
-    // static float frames = 0;
-    // static float time = 0;
-    // time += 1 * dt;
-    // frames++;
-    // if (time > 1.0f) {
-    //     printf("time %f fps %f\n", time, frames);
-    //     frames = 0;
-    //     time = 0;
-    // }
-
-    // float radius = 10000.0f;
-    // vec2 center_of_gravity1 = (vec2){ 0, 0 };
-    // vec2 gravity_vector1 = vec2_sub(center_of_gravity1, transform->position);
-    // float dist = vec2_module(gravity_vector1);
-    // if (dist > radius + 1.0f) {
-    //     vec2 dir = vec2_normalize(gravity_vector1);
-    //     float force = 1000000000.0f / (dist);
-    //     physics->force = vec2_mul(dir, force);
-    // }
-
     vec2 cur = kengine_get_cursor();
 
     kcamera *c = kengine_get_camera();
@@ -79,10 +90,15 @@ int main() {
 
     kengine_window_init("main", 640, 480, update, physics_update);
 
+    kengine.gravity = 0;
+    kcamera *c = kengine_get_camera();
+    c->position = (vec3){ 5000, 10000, 0};
+    kengine_resize_camera(50000, 50000);
+
     // balls
     for (int i = 0; i < 32; ++i)
     for (int j = 0; j < 64; ++j) {
-        spawn_circ((vec2){ -1800 + 400 * i, 1000 + 400 * j});
+        spawn_circ((vec2){ -1800 + 5000 * i, 1000 + 5000 * j});
     }
 
     hero = kengine_entity_create("textures/texture.png");
@@ -94,29 +110,47 @@ int main() {
     int height = 30000;
     int border = 1000;
 
-    ground = kengine_entity_create("textures/texture.png");
-    kengine_entity_teleport(ground, (vec2){0, 0});
-    kengine_entity_make_rect(ground, (vec2){width, border});
-    kengine_entity_set_color(ground, COLOR_BLUE);
-    kengine_entity_make_static(ground);
+    // ground = kengine_entity_create("textures/texture.png");
+    // kengine_entity_teleport(ground, (vec2){0, 0});
+    // kengine_entity_make_rect(ground, (vec2){width, border});
+    // kengine_entity_set_color(ground, COLOR_BLUE);
+    // kengine_entity_make_static(ground);
 
-    kentity ceiling = kengine_entity_create("textures/texture.png");
-    kengine_entity_teleport(ceiling, (vec2){0, height});
-    kengine_entity_make_rect(ceiling, (vec2){width, border});
-    kengine_entity_set_color(ceiling, COLOR_BLUE);
-    kengine_entity_make_static(ceiling);
+    // kentity ceiling = kengine_entity_create("textures/texture.png");
+    // kengine_entity_teleport(ceiling, (vec2){0, height});
+    // kengine_entity_make_rect(ceiling, (vec2){width, border});
+    // kengine_entity_set_color(ceiling, COLOR_BLUE);
+    // kengine_entity_make_static(ceiling);
 
-    kentity left_wall = kengine_entity_create("textures/texture.png");
-    kengine_entity_teleport(left_wall, (vec2){-width / 2, height / 2});
-    kengine_entity_make_rect(left_wall, (vec2){border, height});
-    kengine_entity_set_color(left_wall, COLOR_CYAN);
-    kengine_entity_make_static(left_wall);
+    // kentity left_wall = kengine_entity_create("textures/texture.png");
+    // kengine_entity_teleport(left_wall, (vec2){-width / 2, height / 2});
+    // kengine_entity_make_rect(left_wall, (vec2){border, height});
+    // kengine_entity_set_color(left_wall, COLOR_CYAN);
+    // kengine_entity_make_static(left_wall);
 
-    kentity right_wall = kengine_entity_create("textures/texture.png");
-    kengine_entity_teleport(right_wall, (vec2){width / 2, height / 2});
-    kengine_entity_make_rect(right_wall, (vec2){border, height});
-    kengine_entity_set_color(right_wall, COLOR_CYAN);
-    kengine_entity_make_static(right_wall);
+    // kentity right_wall = kengine_entity_create("textures/texture.png");
+    // kengine_entity_teleport(right_wall, (vec2){width / 2, height / 2});
+    // kengine_entity_make_rect(right_wall, (vec2){border, height});
+    // kengine_entity_set_color(right_wall, COLOR_CYAN);
+    // kengine_entity_make_static(right_wall);
+
+    kscene *s = context_get_scene(&kengine.context);
+    kecs *ecs = &s->ecs;
+
+    int MIN = -10000;
+    int MAX = 10000;
+
+    for (int pa = 0; pa + 1 < ecs->physics_count; ++pa) {
+        kphysics *physics_a = &ecs->physics[pa];
+
+        kentity entity_a = ecs->physics_to_entity[pa];
+        ktransform *transform_a = entity_get_transform(ecs, entity_a);
+
+        float rx = MIN + (float)rand() / RAND_MAX * (MAX - MIN);
+        float ry = MIN + (float)rand() / RAND_MAX * (MAX - MIN);
+
+        physics_a->velocity = (vec2){ rx, ry };
+    }
 
     kengine_run();
     kengine_shutdown();
