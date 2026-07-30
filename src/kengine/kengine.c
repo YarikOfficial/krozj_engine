@@ -90,6 +90,7 @@ static void kengine_physics_update(float dt) {
     dt /= KENGINE_PHYSICS_SUBSTEPS;
 
     for (int step = 0; step < KENGINE_PHYSICS_SUBSTEPS; ++step) {
+        // Применяем силы к объектам
         for (kentity p = 0; p < ecs->physics_count; ++p) {
             kphysics *physics = &ecs->physics[p];
 
@@ -199,15 +200,15 @@ vec2 kengine_get_cursor() {
 }
 
 // ENTITIES
-bool kengine_point_inbound_rect(kentity entity, vec2 v) {
+bool kengine_point_inbound_aabb(kentity entity, vec2 v) {
     kecs *ecs = &context_get_scene(&kengine.context)->ecs;
     ktransform *transform = entity_get_transform(ecs, entity);
     kcollider *collider = entity_get_collider(ecs, entity);
 
-    return (v.x < transform->position.x + collider->rect.half_size.x &&\
-        v.x > transform->position.x - collider->rect.half_size.x &&\
-        v.y < transform->position.y + collider->rect.half_size.x &&\
-        v.y > transform->position.y - collider->rect.half_size.x);
+    return (v.x < transform->position.x + collider->aabb.half_size.x &&\
+        v.x > transform->position.x - collider->aabb.half_size.x &&\
+        v.y < transform->position.y + collider->aabb.half_size.x &&\
+        v.y > transform->position.y - collider->aabb.half_size.x);
 }
 
 bool kengine_entities_collide(kentity a, kentity b) {
@@ -241,14 +242,14 @@ void kengine_entity_teleport(kentity e, vec2 position) {
 void kengine_entity_make_circ(kentity e, float r) {
     entity_make_circ(context_get_scene(&kengine.context), e, r);
 }
-void kengine_entity_make_rect(kentity e, vec2 size) {
-    entity_make_rect(context_get_scene(&kengine.context), e, size);
+void kengine_entity_make_aabb(kentity e, vec2 size) {
+    entity_make_aabb(context_get_scene(&kengine.context), e, size);
 }
 void kengine_entity_set_collider_circ(kentity e, float radius) {
     entity_set_collider_circ(context_get_scene(&kengine.context), e, radius);
 }
-void kengine_entity_set_collider_rect(kentity e, vec2 size) {
-    entity_set_collider_rect(context_get_scene(&kengine.context), e, size);
+void kengine_entity_set_collider_aabb(kentity e, vec2 size) {
+    entity_set_collider_aabb(context_get_scene(&kengine.context), e, size);
 }
 bool kengine_entity_is_static(kentity e) {
     return entity_is_static(context_get_scene(&kengine.context), e);
@@ -280,7 +281,7 @@ kcamera* kengine_get_camera() {
 void kengine_move_camera(float x, float y, float z) {
     kscene *s = context_get_scene(&kengine.context);
     s->camera.position = (vec3){x, y, z};
-    render_update_2Dmatrix(context_get_renderer(&kengine.context), 
+    renderer_update_2Dmatrix(context_get_renderer(&kengine.context), 
                            context_get_scene(&kengine.context));
 }
 
@@ -291,7 +292,7 @@ void kengine_resize_camera(float width, float height) {
     c->size = (vec2){ width, height };
     float ratio = (float)w->width / w->height;
     c->size.x = c->size.y * ratio;
-    render_update_2Dmatrix(context_get_renderer(&kengine.context), 
+    renderer_update_2Dmatrix(context_get_renderer(&kengine.context), 
                            context_get_scene(&kengine.context));
 }
 
@@ -307,7 +308,7 @@ void kengine_scene_change(kscene *scene) {
     float ratio = (float)w->width / w->height;
     scene->camera.size.x = scene->camera.size.y * ratio;
 
-    render_update_2Dmatrix(context_get_renderer(&kengine.context), 
+    renderer_update_2Dmatrix(context_get_renderer(&kengine.context), 
                            context_get_scene(&kengine.context));
 }
 
@@ -321,10 +322,12 @@ static void kengine_frame_render() {
 
     float alpha = s->physics_accumulator / KENGINE_PHYSICS_DELTA;
 
-    render_entities(context_get_texture_manager(&kengine.context),
-                    context_get_scene(&kengine.context),
-                    context_get_renderer(&kengine.context), 
-                    alpha);
+    renderer_draw(
+        context_get_texture_manager(&kengine.context),
+        context_get_renderer(&kengine.context), 
+        context_get_scene(&kengine.context),
+        alpha
+    );
 
     TracyCZoneEnd(ctx);
 }
@@ -352,7 +355,13 @@ void kengine_window_init(const char *title, int width, int height,
     kengine.context.window = window_create(title, width, height, &kengine.context);
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
 
-    kengine.context.renderer = render_init();
+    kengine.context.renderer = renderer_init();
+    renderer_update_screen_texture(
+        kengine.context.renderer, 
+        kengine.context.window->width, 
+        kengine.context.window->height
+    );
+
     kengine.context.texture_manager = calloc(1, sizeof(ktexture_manager));
     kengine.context.input = calloc(1, sizeof(kinput));
 
@@ -368,7 +377,7 @@ void kengine_window_shutdown() {
     ktexture_manager *tm = context_get_texture_manager(&kengine.context);
     for (int i = 0; i < tm->texture_count; ++i)
         free(tm->textures[i].path);
-    free(kengine.context.renderer);
+    renderer_shutdown(kengine.context.renderer);
     free(kengine.context.texture_manager);
     scene_delete(kengine.context.scene);
     window_destroy(kengine.context.window);

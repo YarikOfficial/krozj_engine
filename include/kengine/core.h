@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <errno.h>
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
@@ -27,7 +28,7 @@
 #define KENGINE_PHYSICS_SUBSTEPS 8
 #define KENGINE_IMPULSE_ITERATIONS 16
 
-#define RENDER_TEXTURE_LIMIT 1024
+#define RENDERER_TEXTURE_LIMIT 1024
 
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080

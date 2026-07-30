@@ -3,7 +3,7 @@
 #include "core.h"
 #include "entity.h"
 #include "window.h"
-#include "render.h"
+#include "renderer.h"
 #include "scene.h"
 #include "collision.h"
 #include "context.h"
@@ -39,7 +39,7 @@ void kengine_resize_camera(float width, float height);
 
 // Collision
 bool kengine_entities_collide(kentity a, kentity b);
-bool kengine_point_inbound_rect(kentity entity, vec2 v);
+bool kengine_point_inbound_aabb(kentity entity, vec2 v);
 
 // Input
 bool kengine_key_down(int key);
@@ -57,10 +57,10 @@ void kengine_entity_move(kentity e, vec2 position);
 void kengine_entity_teleport(kentity e, vec2 position);
 
 void kengine_entity_make_circ(kentity e, float r);
-void kengine_entity_make_rect(kentity e, vec2 size);
+void kengine_entity_make_aabb(kentity e, vec2 size);
 
 void kengine_entity_set_collider_circ(kentity e, float radius);
-void kengine_entity_set_collider_rect(kentity e, vec2 size);
+void kengine_entity_set_collider_aabb(kentity e, vec2 size);
 
 bool kengine_entity_is_static(kentity e);
 bool kengine_entity_is_kinematic(kentity e);

@@ -1,7 +1,7 @@
 #include <kengine/entity.h>
 #include <kengine/scene.h>
 #include <kengine/window.h>
-#include <kengine/render.h>
+#include <kengine/renderer.h>
 
 void entity_make_circ(kscene *s, kentity e, float r) {
     entity_set_collider_circ(s, e, r);
@@ -13,8 +13,8 @@ void entity_make_circ(kscene *s, kentity e, float r) {
     transform->half_size.x = r;
     transform->half_size.y = r;
 }
-void entity_make_rect(kscene *s, kentity e, vec2 size) {
-    entity_set_collider_rect(s, e, size);
+void entity_make_aabb(kscene *s, kentity e, vec2 size) {
+    entity_set_collider_aabb(s, e, size);
 
     kecs *ecs = &s->ecs;
     ktransform *transform = entity_get_transform(ecs, e);
@@ -33,14 +33,14 @@ void entity_set_collider_circ(kscene *s, kentity e, float radius) {
     collider->circle.radius = radius;
 }
 
-void entity_set_collider_rect(kscene *s, kentity e, vec2 size) {
+void entity_set_collider_aabb(kscene *s, kentity e, vec2 size) {
     kecs *ecs = &s->ecs;
     kcollider *collider = entity_get_collider(ecs, e);
     if (!collider) return;
 
-    collider->type = COLLIDER_RECTANGLE;
-    collider->rect.half_size.x = size.x / 2.0f;
-    collider->rect.half_size.y = size.y / 2.0f;
+    collider->type = COLLIDER_AABB;
+    collider->aabb.half_size.x = size.x / 2.0f;
+    collider->aabb.half_size.y = size.y / 2.0f;
 }
 
 void entity_move(kscene *s, kentity e, vec2 position) {
@@ -102,11 +102,11 @@ kentity entity_create(kscene *s, ktexture_manager *tm, const char *path) {
 
     krender r = {0};
     r.color = COLOR_WHITE;
-    if (path) r.texture = render_load_texture(tm, path);
+    if (path) r.texture = renderer_load_texture(tm, path);
 
     kcollider c = {0};
-    c.type = COLLIDER_RECTANGLE;
-    c.rect.half_size = (vec2) {
+    c.type = COLLIDER_AABB;
+    c.aabb.half_size = (vec2) {
         ENTITY_DEFAULT_WIDTH / 2.0f,
         ENTITY_DEFAULT_HEIGHT / 2.0f
     };
@@ -177,8 +177,8 @@ void entity_make_dynamic(kscene *s, kentity e) {
 }
 
 void entity_set_color(kscene *s, kentity e, kcolor color) {
-    krender *render = entity_get_render(&s->ecs, e);
-    if (!render) return;
+    krender *r = entity_get_render(&s->ecs, e);
+    if (!r) return;
 
-    render->color = color;
+    r->color = color;
 }

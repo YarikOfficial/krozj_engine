@@ -7,7 +7,7 @@ static float clamp(float a, float min, float max) {
     return a;
 }
 
-static bool check_rect_circ(vec2 half_size_a, float r_b, vec2 pos_a, vec2 pos_b) {
+static bool check_aabb_circ(vec2 half_size_a, float r_b, vec2 pos_a, vec2 pos_b) {
     // центр круга относительно прямоугольника
     vec2 d = vec2_sub(pos_b, pos_a);
 
@@ -22,7 +22,7 @@ static bool check_rect_circ(vec2 half_size_a, float r_b, vec2 pos_a, vec2 pos_b)
     return (diff.x*diff.x + diff.y*diff.y) <= r_b * r_b;
 }
 
-static bool check_rect_rect(vec2 half_size_a, vec2 half_size_b, vec2 pos_a, vec2 pos_b) {
+static bool check_aabb_aabb(vec2 half_size_a, vec2 half_size_b, vec2 pos_a, vec2 pos_b) {
     vec2 d = vec2_sub(pos_a, pos_b);
     vec2 hs = vec2_add(half_size_a, half_size_b);
 
@@ -42,14 +42,14 @@ bool collision_check(kcollider *a, kcollider *b, vec2 pos_a, vec2 pos_b) {
     if ((a->type == COLLIDER_CIRCLE) && (b->type == COLLIDER_CIRCLE)) {
         c = check_circ_circ(a->circle.radius, b->circle.radius, pos_a, pos_b);
     }
-    else if ((a->type == COLLIDER_RECTANGLE) && (b->type == COLLIDER_RECTANGLE)) {
-        c = check_rect_rect(a->rect.half_size, b->rect.half_size, pos_a, pos_b);
+    else if ((a->type == COLLIDER_AABB) && (b->type == COLLIDER_AABB)) {
+        c = check_aabb_aabb(a->aabb.half_size, b->aabb.half_size, pos_a, pos_b);
     }
-    else if ((a->type == COLLIDER_CIRCLE) && (b->type == COLLIDER_RECTANGLE)) {
-        c = check_rect_circ(b->rect.half_size, a->circle.radius, pos_b, pos_a);
+    else if ((a->type == COLLIDER_CIRCLE) && (b->type == COLLIDER_AABB)) {
+        c = check_aabb_circ(b->aabb.half_size, a->circle.radius, pos_b, pos_a);
     }
-    else if ((a->type == COLLIDER_RECTANGLE) && (b->type == COLLIDER_CIRCLE)) {
-        c = check_rect_circ(a->rect.half_size, b->circle.radius, pos_a, pos_b);
+    else if ((a->type == COLLIDER_AABB) && (b->type == COLLIDER_CIRCLE)) {
+        c = check_aabb_circ(a->aabb.half_size, b->circle.radius, pos_a, pos_b);
     }
     return c;
 }
@@ -68,9 +68,9 @@ static void generate_collision_circ_circ(kcollision *collision, kcollider *colli
     collision->accumulatedImpulse = 0;
 }
 
-static void generate_collision_rect_rect(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
+static void generate_collision_aabb_aabb(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
     vec2 ab = vec2_sub(transform_b->position, transform_a->position);
-    vec2 absum = vec2_add(collider_a->rect.half_size, collider_b->rect.half_size);
+    vec2 absum = vec2_add(collider_a->aabb.half_size, collider_b->aabb.half_size);
     vec2 overlap = vec2_sub(absum, (vec2){ fabs(ab.x), fabs(ab.y) });
     
     collision->normal = (overlap.x < overlap.y)
@@ -80,12 +80,12 @@ static void generate_collision_rect_rect(kcollision *collision, kcollider *colli
     collision->accumulatedImpulse = 0;
 }
 
-static void generate_collision_rect_circ(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
-    vec2 rect_pos = transform_a->position;
+static void generate_collision_aabb_circ(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
+    vec2 aabb_pos = transform_a->position;
     vec2 circ_pos = transform_b->position;
 
-    vec2 ab = vec2_sub(circ_pos, rect_pos);
-    vec2 half_size = collider_a->rect.half_size;
+    vec2 ab = vec2_sub(circ_pos, aabb_pos);
+    vec2 half_size = collider_a->aabb.half_size;
     float radius = collider_b->circle.radius;
 
     vec2 closest = {
@@ -104,12 +104,12 @@ static void generate_collision_rect_circ(kcollision *collision, kcollider *colli
     }
 }
 
-static void generate_collision_circ_rect(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
-    vec2 rect_pos = transform_b->position;
+static void generate_collision_circ_aabb(kcollision *collision, kcollider *collider_a, kcollider *collider_b, ktransform *transform_a, ktransform *transform_b){
+    vec2 aabb_pos = transform_b->position;
     vec2 circ_pos = transform_a->position;
 
-    vec2 ab = vec2_sub(circ_pos, rect_pos);
-    vec2 half_size = collider_b->rect.half_size;
+    vec2 ab = vec2_sub(circ_pos, aabb_pos);
+    vec2 half_size = collider_b->aabb.half_size;
     float radius = collider_a->circle.radius;
 
     vec2 closest = {
@@ -137,12 +137,12 @@ void collision_generate(kcollision *collision) {
 
     if (collider_a->type == COLLIDER_CIRCLE && collider_b->type == COLLIDER_CIRCLE)
         generate_collision_circ_circ(collision, collider_a, collider_b, transform_a, transform_b);
-    else if (collider_a->type == COLLIDER_RECTANGLE && collider_b->type == COLLIDER_RECTANGLE)
-        generate_collision_rect_rect(collision, collider_a, collider_b, transform_a, transform_b);
-    else if (collider_a->type == COLLIDER_CIRCLE && collider_b->type == COLLIDER_RECTANGLE)
-        generate_collision_circ_rect(collision, collider_a, collider_b, transform_a, transform_b);
-    else if (collider_a->type == COLLIDER_RECTANGLE && collider_b->type == COLLIDER_CIRCLE)
-        generate_collision_rect_circ(collision, collider_a, collider_b, transform_a, transform_b);
+    else if (collider_a->type == COLLIDER_AABB && collider_b->type == COLLIDER_AABB)
+        generate_collision_aabb_aabb(collision, collider_a, collider_b, transform_a, transform_b);
+    else if (collider_a->type == COLLIDER_CIRCLE && collider_b->type == COLLIDER_AABB)
+        generate_collision_circ_aabb(collision, collider_a, collider_b, transform_a, transform_b);
+    else if (collider_a->type == COLLIDER_AABB && collider_b->type == COLLIDER_CIRCLE)
+        generate_collision_aabb_circ(collision, collider_a, collider_b, transform_a, transform_b);
 }
 
 void collision_solve_impulse(kcollision *c) {

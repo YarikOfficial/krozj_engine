@@ -2,7 +2,7 @@
 #include <kengine/window.h>
 #include <kengine/scene.h>
 #include <kengine/context.h>
-#include <kengine/render.h>
+#include <kengine/renderer.h>
 
 #include <stdio.h>
 
@@ -75,5 +75,6 @@ void size_callback(GLFWwindow *glfw_w, int width, int height) {
     float ratio = (float)width / height;
     s->camera.size.x = s->camera.size.y * ratio;
 
-    render_update_2Dmatrix(r, s);
+    renderer_update_2Dmatrix(r, s);
+    renderer_update_screen_texture(r, width, height);
 }

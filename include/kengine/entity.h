@@ -6,7 +6,7 @@ typedef struct kscene kscene;
 typedef struct kwindow kwindow;
 typedef struct ktexture_manager ktexture_manager;
 
-typedef enum COLLIDER_TYPE { COLLIDER_CIRCLE, COLLIDER_RECTANGLE, COLLIDER_COUNT} COLLIDER_TYPE;
+typedef enum COLLIDER_TYPE { COLLIDER_CIRCLE, COLLIDER_AABB, COLLIDER_COUNT} COLLIDER_TYPE;
 
 typedef enum PHYSICS_MODE { PHYSICS_DYNAMIC, PHYSICS_KINEMATIC, PHYSICS_STATIC } PHYSICS_MODE;
 
@@ -15,7 +15,7 @@ typedef struct kcollider {
     union {
         struct  {
             vec2 half_size;
-        } rect;
+        } aabb;
         struct {
             float radius;
         } circle;
@@ -117,9 +117,9 @@ void entity_delete(kscene* s, kentity e);
 void entity_move(kscene* s, kentity e, vec2 position);
 void entity_teleport(kscene* s, kentity e, vec2 position);
 void entity_make_circ(kscene* s, kentity e, float r);
-void entity_make_rect(kscene* s, kentity e, vec2 size);
+void entity_make_aabb(kscene* s, kentity e, vec2 size);
 void entity_set_collider_circ(kscene* s, kentity e, float radius);
-void entity_set_collider_rect(kscene* s, kentity e, vec2 size);
+void entity_set_collider_aabb(kscene* s, kentity e, vec2 size);
 
 bool entity_is_static(kscene* s, kentity e);
 bool entity_is_kinematic(kscene* s, kentity e);
