@@ -5,24 +5,6 @@
 typedef uint32_t kentity;
 typedef struct kscene kscene;
 
-typedef struct ktexture {
-    GLuint id;
-    char *path;
-    int width;
-    int height;
-} ktexture;
-
-typedef struct ktexture_manager {
-    ktexture textures[RENDERER_TEXTURE_LIMIT];
-    int texture_count;
-} ktexture_manager;
-
-typedef struct kbatch {
-    GLuint texture_id;
-    kentity *entities;
-    int entity_count;
-} kbatch;
-
 typedef struct kvertex {
     vec3 position;
     vec2 uv;
@@ -33,6 +15,27 @@ typedef struct kscreen_vertex {
     vec2 position;
     vec2 uv;
 } kscreen_vertex;
+
+typedef struct ktexture {
+    GLuint id;
+    char *path;
+    int width;
+    int height;
+} ktexture;
+
+typedef struct kshader {
+    char *path;
+} kshader;
+
+typedef struct ktexture_manager {
+    ktexture textures[RENDERER_TEXTURE_LIMIT];
+    int texture_count;
+} ktexture_manager;
+
+typedef struct kshader_manager {
+    kshader shaders[RENDERER_SHADER_LIMIT];
+    int shader_count;
+} kshader_manager;
 
 typedef struct krenderer {
     GLuint vao;

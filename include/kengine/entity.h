@@ -44,7 +44,8 @@ typedef struct kphysics {
 } kphysics;
 
 typedef struct krender {
-    GLuint texture;
+    uint32_t texture;
+    uint32_t shader;
     kcolor color;
 } krender;
 

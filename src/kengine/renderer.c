@@ -118,11 +118,11 @@ GLuint renderer_load_texture(ktexture_manager *tm, const char* path) {
     // Проверяем наличие в менеджере текстур
     for (int i = 0; i < tm->texture_count; ++i) {
         if (strcmp(path, tm->textures[i].path) == 0) {
-            return tm->textures[i].id;       
+            return i;       
         }
     }
 
-    if (tm->texture_count + 1 >= RENDERER_TEXTURE_LIMIT)
+    if (tm->texture_count >= RENDERER_TEXTURE_LIMIT)
         return 0;
 
     // Загружаем текстуры
@@ -156,7 +156,8 @@ GLuint renderer_load_texture(ktexture_manager *tm, const char* path) {
     stbi_image_free(data);
 
     // Добавляем запись в менеджер
-    ktexture *texture = &tm->textures[tm->texture_count];
+    uint32_t texture_id = tm->texture_count;
+    ktexture *texture = &tm->textures[texture_id];
     texture->width = width;
     texture->height = height;
     texture->id = t;
@@ -164,7 +165,7 @@ GLuint renderer_load_texture(ktexture_manager *tm, const char* path) {
     strcpy(texture->path, path);
     tm->texture_count++;
 
-    return t;
+    return texture_id;
 }
 
 static char* load_shader(const char *filename) {
@@ -421,34 +422,17 @@ static void build_from_entities(kecs *ecs, kentity *entities,
 }
 
 static void draw_entities(ktexture_manager *tm, krenderer *r, kscene *s, float alpha) {
-    // Пройти по спрайтам и разделить по текстурам
-    kbatch batches[RENDERER_TEXTURE_LIMIT] = {};
-    for (int i = 0; i < tm->texture_count; ++i) {
-        batches[i].entities = malloc(s->ecs.entity_count * sizeof(ktransform));
-        batches[i].entity_count = 0;
-        batches[i].texture_id = tm->textures[i].id;
-
-        for (int r = 0; r < s->ecs.render_count; ++r) {
-            // Находим совпадение с текстурой из менеджера
-            if (tm->textures[i].id == s->ecs.render[r].texture) {
-                kentity entity = s->ecs.render_to_entity[r];
-                batches[i].entities[batches[i].entity_count++] = entity;
-            }
-        }
-    }
-
-    // Отрисовать по текстурам
-    for (int i = 0; i < tm->texture_count; ++i) {
-        if (batches[i].entity_count == 0) continue;
-
-        kvertex *vertices = malloc(sizeof(kvertex) * batches[i].entity_count * 4);
-        GLuint *indices = malloc(sizeof(GLuint) * batches[i].entity_count * 6);
+    kecs *ecs = &s->ecs;
+    for (int ra = 0; ra < s->ecs.render_count; ++ra) {
+        kvertex vertices[4];
+        GLuint indices[6];
         unsigned int vertex_count = 0;
         unsigned int index_count = 0;
 
+        kentity e = ecs->render_to_entity[ra];
         build_from_entities(
-            &s->ecs, batches[i].entities, 
-            batches[i].entity_count, alpha, 
+            &s->ecs, &e, 
+            1, alpha, 
             vertices, indices, 
             &index_count, &vertex_count
         );
@@ -473,12 +457,9 @@ static void draw_entities(ktexture_manager *tm, krenderer *r, kscene *s, float a
             GL_DYNAMIC_DRAW
         );
 
-        free(vertices);
-        free(indices);
-
         // Текстуры
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, batches[i].texture_id);
+        glBindTexture(GL_TEXTURE_2D, tm->textures[ecs->render[ra].texture].id);
         // GLuint tLoc = glGetUniformLocation(r->program, "uTexture");
         // glUniform1i(tLoc, 0);
 
@@ -503,9 +484,5 @@ static void draw_entities(ktexture_manager *tm, krenderer *r, kscene *s, float a
             GL_UNSIGNED_INT, 
             0
         );
-    }
-
-    for (int i = 0; i < tm->texture_count; ++i) {
-        free(batches[i].entities);
     }
 }
