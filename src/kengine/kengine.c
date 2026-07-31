@@ -309,13 +309,22 @@ void kengine_resize_camera(float width, float height) {
                              context_get_scene(&kengine.context));
 }
 
+// POSTPROCESSING
 uint32_t kengine_add_postprocess(const char *vertex_path,
-                                 const char *fragment_path)
+                                 const char *fragment_path,
+                                 GLuint *texture_input,
+                                 uint8_t texture_input_count,
+                                 GLuint *texture_output,
+                                 uint8_t texture_output_count)
 {
     uint32_t idx = renderer_add_postprocess(
         context_get_renderer(&kengine.context),
         vertex_path,
-        fragment_path
+        fragment_path,
+        texture_input,
+        texture_input_count,
+        texture_output,
+        texture_output_count
     );
 
     renderer_resize_framebuffer(

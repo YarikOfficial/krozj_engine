@@ -93,9 +93,33 @@ int main() {
     kengine_resize_camera(100000, 100000);
     kengine.gravity = 0;
 
+    GLuint input[1] = {kengine_get_scene_texture()};
+    GLuint output[1];
     kengine_add_postprocess(
-        "shaders/bloom.vert",
-        "shaders/bloom.frag"
+        "shaders/screen/default.vert",
+        "shaders/screen/bloom.frag",
+        input,
+        1,
+        output,
+        1
+    );
+    input[0] = output[0];
+    kengine_add_postprocess(
+        "shaders/screen/default.vert",
+        "shaders/screen/bloom.frag",
+        input,
+        1,
+        output,
+        1
+    );
+    input[0] = output[0];
+    kengine_add_postprocess(
+        "shaders/screen/default.vert",
+        "shaders/screen/bloom.frag",
+        input,
+        1,
+        output,
+        1
     );
 
     // balls
@@ -136,7 +160,7 @@ int main() {
     kengine_entity_teleport(hero, (vec2){0, 1000});
     kengine_entity_make_dynamic(hero);
     kengine_entity_make_aabb(hero, (vec2){15000,15000});
-    kengine_entity_set_shader(hero, "shaders/test.frag", "shaders/test.vert");
+    kengine_entity_set_shader(hero, "shaders/sprite/default.vert", "shaders/sprite/test.frag");
 
     kengine_run();
     kengine_shutdown();

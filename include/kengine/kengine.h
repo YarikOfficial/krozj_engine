@@ -36,8 +36,17 @@ void kengine_window_shutdown();
 kcamera* kengine_get_camera();
 void kengine_move_camera(float x, float y, float z);
 void kengine_resize_camera(float width, float height);
+
+// Postprocessing
 uint32_t kengine_add_postprocess(const char *vertex_path,
-                                 const char *fragment_path);
+                                 const char *fragment_path,
+                                 GLuint *texture_input,
+                                 uint8_t texture_input_count,
+                                 GLuint *texture_output,
+                                 uint8_t texture_output_count);
+static inline GLuint kengine_get_scene_texture() {
+    return context_get_renderer(&kengine.context)->scene_pass.texture_output[0];
+}
 
 // Collision
 bool kengine_entities_collide(kentity a, kentity b);

@@ -191,5 +191,5 @@ void entity_set_shader(krenderer *r,
                        const char *fragment_path)
 {
     krender *re = entity_get_render(&s->ecs, e);
-    re->shader = renderer_load_shader(r, "shaders/test.vert","shaders/test.frag");
+    re->shader = renderer_load_shader(r, vertex_path, fragment_path);
 }

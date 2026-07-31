@@ -31,7 +31,9 @@
 
 #define RENDERER_TEXTURE_LIMIT 1024
 #define RENDERER_SHADER_LIMIT 1024
-#define RENDERER_PASSES_LIMIT 128
+#define RENDERER_PASS_LIMIT 128
+#define RENDERER_PASS_INPUT_LIMIT 4
+#define RENDERER_PASS_OUTPUT_LIMIT 4
 
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080
@@ -50,9 +52,6 @@
 
 #define KPAIR_MAP_LIMIT 65536
 #define KPAIR_MAP_BUCKET_DEFAULT_CAP 64
-
-// В этом файле хранятся все общие объекты, 
-// А так же ключевые библиотеки
 
 typedef struct vec2 {
     float x;

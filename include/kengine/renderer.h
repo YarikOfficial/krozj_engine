@@ -29,6 +29,7 @@ typedef struct kshader {
 
     GLint u_projection_loc;
     GLint u_time_loc;
+    GLint u_texture_loc[RENDERER_PASS_INPUT_LIMIT];
 } kshader;
 
 typedef struct ktexture_manager {
@@ -49,8 +50,13 @@ typedef struct kmesh {
 
 typedef struct krender_pass {
     GLuint fbo;
-    GLuint color_texture;
     uint32_t shader;
+
+    GLuint texture_input[RENDERER_PASS_INPUT_LIMIT];
+    uint8_t texture_input_count;
+
+    GLuint texture_output[RENDERER_PASS_OUTPUT_LIMIT];
+    uint8_t texture_output_count;
 } krender_pass;
 
 typedef struct krenderer {
@@ -65,7 +71,7 @@ typedef struct krenderer {
 
     // Постпроцессинг
     kmesh postprocess_mesh;
-    krender_pass postprocess_passes[RENDERER_PASSES_LIMIT];
+    krender_pass postprocess_passes[RENDERER_PASS_LIMIT];
     int postprocess_pass_count;
 
     // Финальная отрисовка
@@ -78,7 +84,11 @@ void renderer_frame(krenderer *r, kscene *s, float alpha);
 
 uint32_t renderer_add_postprocess(krenderer *r,
                                   const char *vertex_path,
-                                  const char *fragment_path);
+                                  const char *fragment_path,
+                                  GLuint *texture_input,
+                                  uint8_t texture_input_count,
+                                  GLuint *texture_output,
+                                  uint8_t texture_output_count);
 
 uint32_t renderer_load_texture(krenderer *r, const char* path);
 uint32_t renderer_load_shader(krenderer *r, 
@@ -87,3 +97,7 @@ uint32_t renderer_load_shader(krenderer *r,
 
 void renderer_resize_framebuffer(krenderer *r, int width, int height);
 void renderer_update_2Dmatrix(krenderer *r, kscene *s);
+
+static inline GLuint renderer_get_scene_texture(krenderer *r) {
+    return r->scene_pass.texture_output[0];
+}

@@ -13,7 +13,8 @@
 #include <stb/stb_image.h>
 
 static void draw_scene(krenderer *r, kscene *s, float alpha);
-static void draw_screenquad(GLuint fbo, GLuint vao, GLuint color_texture, GLuint program);
+static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input, 
+                            GLuint texture_input_count, kshader *shader);
 static void draw_postprocessing(krenderer *r);
 static char* load_shader(const char *filename);
 static GLuint compile_shader(GLenum type, const char* src);
@@ -34,8 +35,8 @@ krenderer* renderer_init() {
 
     // Загружаем стандартные ресурсы
     renderer_load_texture(r, "textures/default.png");
-    renderer_load_shader(r, "shaders/default.vert", "shaders/default.frag");
-    r->final_shader = renderer_load_shader(r, "shaders/final.vert", "shaders/final.frag");
+    renderer_load_shader(r, "shaders/sprite/default.vert", "shaders/sprite/default.frag");
+    r->final_shader = renderer_load_shader(r, "shaders/screen/default.vert", "shaders/screen/default.frag");
 
     // Инициализация
     scene_mesh_init(r);
@@ -65,9 +66,13 @@ void renderer_frame(krenderer *r, kscene *s, float alpha) {
 
 uint32_t renderer_add_postprocess(krenderer *r,
                                   const char *vertex_path,
-                                  const char *fragment_path) 
+                                  const char *fragment_path,
+                                  GLuint *texture_input,
+                                  uint8_t texture_input_count,
+                                  GLuint *texture_output,
+                                  uint8_t texture_output_count) 
 {
-    if (r->postprocess_pass_count >= RENDERER_PASSES_LIMIT) 
+    if (r->postprocess_pass_count >= RENDERER_PASS_LIMIT) 
         return INVALID_INDEX;
 
     uint32_t s = renderer_load_shader(r, vertex_path, fragment_path);
@@ -76,6 +81,18 @@ uint32_t renderer_add_postprocess(krenderer *r,
     // Выбираем слот постпроцесса
     int idx = r->postprocess_pass_count++;
     krender_pass *p = &r->postprocess_passes[idx];
+
+    // Выставляем входные текстуры
+    for (int i = 0; i < texture_input_count; ++i) {
+        p->texture_input[i] = texture_input[i];
+
+        char name[32];
+        sprintf(name, "uTexture%d", i);
+
+        kshader *shader = &r->shaders.array[s];
+        shader->u_texture_loc[i] = glGetUniformLocation(shader->program, name);
+    }
+    p->texture_input_count = texture_input_count;
     
     // Выставляем шейдер
     p->shader = s;
@@ -85,35 +102,41 @@ uint32_t renderer_add_postprocess(krenderer *r,
     glBindFramebuffer(GL_FRAMEBUFFER, p->fbo);
 
     // Создаем текстуру
-    glGenTextures(1, &p->color_texture);
-    glBindTexture(GL_TEXTURE_2D, p->color_texture);
+    for (int i = 0; i < texture_output_count; ++i) {
+        glGenTextures(1, &p->texture_output[i]);
+        glBindTexture(GL_TEXTURE_2D, p->texture_output[i]);
 
-    glTexImage2D(
-        GL_TEXTURE_2D,
-        0,
-        GL_RGBA,
-        CAMERA_DEFAULT_WIDTH,
-        CAMERA_DEFAULT_HEIGHT,
-        0,
-        GL_RGBA,
-        GL_UNSIGNED_BYTE,
-        NULL
-    );
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA,
+            CAMERA_DEFAULT_WIDTH,
+            CAMERA_DEFAULT_HEIGHT,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            NULL
+        );
 
-    // Выставляем параметры текстуры
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        // Выставляем параметры текстуры
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-    // Присоединяем текстуру к буферу
-    glFramebufferTexture2D(
-        GL_FRAMEBUFFER, 
-        GL_COLOR_ATTACHMENT0, 
-        GL_TEXTURE_2D, 
-        p->color_texture, 
-        0
-    );
+        // Присоединяем текстуру к буферу
+        glFramebufferTexture2D(
+            GL_FRAMEBUFFER, 
+            GL_COLOR_ATTACHMENT0 + i, 
+            GL_TEXTURE_2D, 
+            p->texture_output[i], 
+            0
+        );
+
+        // Выводим выходы обратно
+        texture_output[i] = p->texture_output[i];
+    }
+    p->texture_output_count = texture_output_count;
 
     // Отвязываемся
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -219,16 +242,18 @@ uint32_t renderer_load_shader(krenderer *r, const char* path_vertex, const char*
 
 // RENDERER RESIZE
 void renderer_resize_framebuffer(krenderer *r, int width, int height) {
-    glBindTexture(GL_TEXTURE_2D, r->scene_pass.color_texture);
+    glBindTexture(GL_TEXTURE_2D, r->scene_pass.texture_output[0]);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                  GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     
-    for (int i = 0; i < r->postprocess_pass_count; ++i) {
-        glBindTexture(GL_TEXTURE_2D, r->postprocess_passes[i].color_texture);
+    for (int i = 0; i < r->postprocess_pass_count; ++i)
+    for (int j = 0; j < r->postprocess_passes[i].texture_output_count; ++j) {
+        glBindTexture(GL_TEXTURE_2D, r->postprocess_passes[i].texture_output[j]);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                     GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     }
 
+    // Отвязываемся 
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
@@ -320,51 +345,56 @@ static void draw_scene(krenderer *r, kscene *s, float alpha) {
     }
 }
 
-static void draw_screenquad(GLuint fbo, GLuint vao, GLuint color_texture, GLuint program) {
-        // Подключаем фреймбуфер
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        // Подключаем текстуру
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, color_texture);
-        // Отрисовываем
-        glUseProgram(program);
-        glBindVertexArray(vao);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input, 
+                            GLuint texture_input_count, kshader *shader)
+{
+    // Подключаем фреймбуфер
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    // Заполняем текстуры
+    for (int i = 0; i < texture_input_count; ++i) {
+        glActiveTexture(GL_TEXTURE0 + i);
+        glBindTexture(GL_TEXTURE_2D, texture_input[i]);
+    }
+    // Отрисовываем
+    glUseProgram(shader->program);
+    glBindVertexArray(vao);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    // Обновляем входные ссылки на текстуры
+    for (int i = 0; i < texture_input_count; ++i) {
+        glUniform1i(shader->u_texture_loc[i], i);
+    }
 }
 
 static void draw_postprocessing(krenderer *r) {
     // Проходим по постпроцессинг{у
     if (r->postprocess_pass_count > 0) {
-        draw_screenquad(
-            r->postprocess_passes[0].fbo,
-            r->postprocess_mesh.vao, 
-            r->scene_pass.color_texture, 
-            r->shaders.array[r->postprocess_passes[0].shader].program
-        );
-        for (int i = 1; i < r->postprocess_pass_count; ++i) {
+        for (int i = 0; i < r->postprocess_pass_count; ++i) {
             draw_screenquad(
                 r->postprocess_passes[i].fbo,
                 r->postprocess_mesh.vao, 
-                r->postprocess_passes[i - 1].color_texture, 
-                r->shaders.array[r->postprocess_passes[i].shader].program
+                r->postprocess_passes[i].texture_input, 
+                r->postprocess_passes[i].texture_input_count, 
+                &r->shaders.array[r->postprocess_passes[i].shader]
             );
         }
         // Финальная отрисовка на экран
         draw_screenquad(
             0,
             r->postprocess_mesh.vao, 
-            r->postprocess_passes[r->postprocess_pass_count - 1].color_texture, 
-            r->shaders.array[r->final_shader].program
+            r->postprocess_passes[r->postprocess_pass_count - 1].texture_output, 
+            r->postprocess_passes[r->postprocess_pass_count - 1].texture_output_count, 
+            &r->shaders.array[r->final_shader]
         );
     }
     else {
-        // Рисуем напрямую
+        // Рисуем напрямую без постпроцессинга
         draw_screenquad(
             0,
             r->postprocess_mesh.vao, 
-            r->scene_pass.color_texture, 
-            r->shaders.array[r->final_shader].program
+            r->scene_pass.texture_output, 
+            r->scene_pass.texture_output_count,
+            &r->shaders.array[r->final_shader]
         );
     }
 }
@@ -441,13 +471,17 @@ static void scene_pass_init(krenderer *r) {
     // Не имеет своего шейдера
     p->shader = -1;
 
+    // Не имеет входных текстур, одна выходная текстура
+    p->texture_input_count = 0;
+    p->texture_output_count = 1;
+
     // Создаем буфер
     glGenFramebuffers(1, &p->fbo);
     glBindFramebuffer(GL_FRAMEBUFFER, p->fbo);
 
     // Создаем текстуру
-    glGenTextures(1, &p->color_texture);
-    glBindTexture(GL_TEXTURE_2D, p->color_texture);
+    glGenTextures(1, &p->texture_output[0]);
+    glBindTexture(GL_TEXTURE_2D, p->texture_output[0]);
 
     glTexImage2D(
         GL_TEXTURE_2D,
@@ -472,7 +506,7 @@ static void scene_pass_init(krenderer *r) {
         GL_FRAMEBUFFER, 
         GL_COLOR_ATTACHMENT0, 
         GL_TEXTURE_2D, 
-        p->color_texture, 
+        p->texture_output[0], 
         0
     );  
 
