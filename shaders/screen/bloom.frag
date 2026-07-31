@@ -3,7 +3,7 @@
 in vec4 vColor;
 in vec2 vUV;
 
-uniform sampler2D uTexture;
+uniform sampler2D uTexture0;
 uniform float uTime;
 
 out vec4 color;
@@ -20,7 +20,7 @@ float random(vec2 st)
 
 void main() {
     vec2 uv = vUV;
-    vec4 tex = texture(uTexture, uv);
+    vec4 tex = texture(uTexture0, uv);
 
     vec3 glow = vec3(0);
 
@@ -28,7 +28,7 @@ void main() {
     for(float y=-2; y<=2; y++)
     {
         glow += texture(
-            uTexture,
+            uTexture0,
             vUV + vec2(x,y)*0.002
         ).rgb;
     }

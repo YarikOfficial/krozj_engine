@@ -235,6 +235,7 @@ uint32_t renderer_load_shader(krenderer *r, const char* path_vertex, const char*
 
     // Создаем локации
     s->u_time_loc = glGetUniformLocation(s->program, "uTime");
+    s->u_texture_loc[0] = glGetUniformLocation(s->program, "uTexture0");
     s->u_projection_loc = glGetUniformLocation(s->program, "uProjection");
     
     return idx;
@@ -321,6 +322,7 @@ static void draw_scene(krenderer *r, kscene *s, float alpha) {
 
         // Подключаем текстуру энтити
         glBindTexture(GL_TEXTURE_2D, r->textures.array[er->texture].id);
+        glUniform1i(r->shaders.array[er->shader].u_texture_loc[0], 0);
 
         // Передаем матрицу перевода из координат в clip-space
         glUniformMatrix4fv(

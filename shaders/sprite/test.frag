@@ -25,8 +25,8 @@ void main() {
     col = vec3(pix);
 
     // color
-    float r = distance(vUV, vec2(0.5, 0.5));
-    col *= clamp(1 - r, 0.5, 1);
+    // float r = distance(vUV, vec2(0.5, 0.5));
+    // col *= clamp(1 - r, 0.5, 1);
     color = vec4(col, tex.w);
 
     // border

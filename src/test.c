@@ -93,33 +93,36 @@ int main() {
     kengine_resize_camera(100000, 100000);
     kengine.gravity = 0;
 
+    // Postprocessing
     GLuint input[1] = {kengine_get_scene_texture()};
     GLuint output[1];
     kengine_add_postprocess(
         "shaders/screen/default.vert",
-        "shaders/screen/bloom.frag",
-        input,
-        1,
-        output,
-        1
+        "shaders/screen/brightpass.frag",
+        input, 1,
+        output, 1
     );
     input[0] = output[0];
     kengine_add_postprocess(
         "shaders/screen/default.vert",
-        "shaders/screen/bloom.frag",
-        input,
-        1,
-        output,
-        1
+        "shaders/screen/blur_horizontal.frag",
+        input, 1,
+        output, 1
     );
     input[0] = output[0];
     kengine_add_postprocess(
         "shaders/screen/default.vert",
-        "shaders/screen/bloom.frag",
-        input,
-        1,
-        output,
-        1
+        "shaders/screen/blur_vertical.frag",
+        input, 1,
+        output, 1
+    );
+    input[0] = kengine_get_scene_texture();
+    input[1] = output[0];
+    kengine_add_postprocess(
+        "shaders/screen/default.vert",
+        "shaders/screen/combine.frag",
+        input, 2,
+        output, 1
     );
 
     // balls
