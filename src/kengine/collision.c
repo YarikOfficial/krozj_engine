@@ -88,6 +88,7 @@ static void generate_collision_aabb_circ(kcollision *collision, kcollider *colli
     vec2 half_size = collider_a->aabb.half_size;
     float radius = collider_b->circle.radius;
 
+    // Ближайшая до круга точка прямоугольника
     vec2 closest = {
         clamp(ab.x, -half_size.x, half_size.x),
         clamp(ab.y, -half_size.y, half_size.y)
@@ -95,11 +96,12 @@ static void generate_collision_aabb_circ(kcollision *collision, kcollider *colli
     vec2 from_closest = vec2_sub(ab, closest);
     float dist = vec2_module(from_closest);
 
-    if (dist > 0.0001f) {
+    // Если круг проник внутрь прямоугольника
+    if (dist > KENGINE_EPSILON) {
         collision->normal = vec2_normalize(from_closest);
         collision->penetration = radius - dist;
     } else {
-        collision->normal = (vec2){1, 0};
+        collision->normal = vec2_normalize(ab);
         collision->penetration = radius;
     }
 }
@@ -112,6 +114,7 @@ static void generate_collision_circ_aabb(kcollision *collision, kcollider *colli
     vec2 half_size = collider_b->aabb.half_size;
     float radius = collider_a->circle.radius;
 
+    // Ближайшая до круга точка прямоугольника
     vec2 closest = {
         clamp(ab.x, -half_size.x, half_size.x),
         clamp(ab.y, -half_size.y, half_size.y)
@@ -119,11 +122,13 @@ static void generate_collision_circ_aabb(kcollision *collision, kcollider *colli
     vec2 from_closest = vec2_sub(ab, closest);
     float dist = vec2_module(from_closest);
 
-    if (dist > 0.0001f) {
+    // Если круг проник внутрь прямоугольника
+    if (dist > KENGINE_EPSILON) {
         collision->normal = vec2_normalize(vec2_mul(from_closest, -1.0f));
         collision->penetration = radius - dist;
-    } else {
-        collision->normal = (vec2){-1, 0};
+    }
+    else {
+        collision->normal = vec2_normalize(vec2_mul(ab, -1.0f));
         collision->penetration = radius;
     }
 }

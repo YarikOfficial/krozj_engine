@@ -80,6 +80,9 @@ bool kengine_entity_is_dynamic(kentity e);
 void kengine_entity_make_static(kentity e);
 void kengine_entity_make_kinematic(kentity e);
 void kengine_entity_make_dynamic(kentity e);
+void kengine_entity_set_velocity(kentity e, vec2 velocity);
+void kengine_entity_set_force(kentity e, vec2 force);
+void kengine_entity_set_mass(kentity e, float mass);
 
 void kengine_entity_set_color(kentity e, kcolor color);
 void kengine_entity_set_shader(kentity e,

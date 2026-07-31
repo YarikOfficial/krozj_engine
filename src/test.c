@@ -85,14 +85,7 @@ void update(float dt) {
     }
 }
 
-int main() {
-    kengine_init(true);
-    kengine_window_init("main", 1920, 1080, update, physics_update);
-
-    // scene setup
-    kengine_resize_camera(100000, 100000);
-    kengine.gravity = 0;
-
+void blum_apply() {
     // Postprocessing
     GLuint input[1] = {kengine_get_scene_texture()};
     GLuint output[1];
@@ -124,6 +117,17 @@ int main() {
         input, 2,
         output, 1
     );
+}
+
+int main() {
+    kengine_init(true);
+    kengine_window_init("main", 1920, 1080, update, physics_update);
+
+    // scene setup
+    kengine_resize_camera(100000, 100000);
+    kengine.gravity = 0;
+
+    blum_apply();
 
     // balls
     int ball_dist = 30000;
@@ -164,6 +168,7 @@ int main() {
     kengine_entity_make_dynamic(hero);
     kengine_entity_make_aabb(hero, (vec2){15000,15000});
     kengine_entity_set_shader(hero, "shaders/sprite/default.vert", "shaders/sprite/test.frag");
+    kengine_entity_set_mass(hero, 5000);
 
     kengine_run();
     kengine_shutdown();

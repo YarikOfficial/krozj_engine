@@ -269,10 +269,18 @@ void kengine_entity_make_kinematic(kentity e) {
 void kengine_entity_make_dynamic(kentity e) {
     entity_make_dynamic(context_get_scene(&kengine.context), e);
 }
+void kengine_entity_set_mass(kentity e, float mass) {
+    entity_set_mass(context_get_scene(&kengine.context), e, mass);
+}
+void kengine_entity_set_velocity(kentity e, vec2 velocity) {
+    entity_set_velocity(context_get_scene(&kengine.context), e, velocity);
+}
+void kengine_entity_set_force(kentity e, vec2 force) {
+    entity_set_force(context_get_scene(&kengine.context), e, force);
+}
 void kengine_entity_set_color(kentity e, kcolor color) {
     entity_set_color(context_get_scene(&kengine.context), e, color);
 }
-
 void kengine_entity_set_shader(kentity e,
                         const char *vertex_path,
                         const char *fragment_path)

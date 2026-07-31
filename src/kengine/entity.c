@@ -177,6 +177,22 @@ void entity_make_dynamic(kscene *s, kentity e) {
     physics->mode = PHYSICS_DYNAMIC;
 }
 
+void entity_set_mass(kscene *s, kentity e, float mass) {
+    kphysics *physics = entity_get_physics(&s->ecs, e);
+    if (!physics) return;
+    physics->mass = mass;
+}
+void entity_set_velocity(kscene *s, kentity e, vec2 velocity) {
+    kphysics *physics = entity_get_physics(&s->ecs, e);
+    if (!physics) return;
+    physics->velocity = velocity;
+}
+void entity_set_force(kscene *s, kentity e, vec2 force) {
+    kphysics *physics = entity_get_physics(&s->ecs, e);
+    if (!physics) return;
+    physics->force = force;
+}
+
 void entity_set_color(kscene *s, kentity e, kcolor color) {
     krender *r = entity_get_render(&s->ecs, e);
     if (!r) return;

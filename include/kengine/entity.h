@@ -127,6 +127,9 @@ bool entity_is_dynamic(kscene* s, kentity e);
 void entity_make_static(kscene* s, kentity e);
 void entity_make_kinematic(kscene* s, kentity e);
 void entity_make_dynamic(kscene* s, kentity e);
+void entity_set_mass(kscene *s, kentity e, float mass);
+void entity_set_velocity(kscene *s, kentity e, vec2 velocity);
+void entity_set_force(kscene *s, kentity e, vec2 force);
 
 void entity_set_color(kscene* s, kentity e, kcolor color);
 void entity_set_shader(krenderer *r,
