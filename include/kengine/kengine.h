@@ -36,6 +36,8 @@ void kengine_window_shutdown();
 kcamera* kengine_get_camera();
 void kengine_move_camera(float x, float y, float z);
 void kengine_resize_camera(float width, float height);
+uint32_t kengine_add_postprocess(const char *vertex_path,
+                                 const char *fragment_path);
 
 // Collision
 bool kengine_entities_collide(kentity a, kentity b);
@@ -71,3 +73,6 @@ void kengine_entity_make_kinematic(kentity e);
 void kengine_entity_make_dynamic(kentity e);
 
 void kengine_entity_set_color(kentity e, kcolor color);
+void kengine_entity_set_shader(kentity e,
+                        const char *vertex_path,
+                        const char *fragment_path);

@@ -76,5 +76,5 @@ void size_callback(GLFWwindow *glfw_w, int width, int height) {
     s->camera.size.x = s->camera.size.y * ratio;
 
     renderer_update_2Dmatrix(r, s);
-    renderer_update_screen_texture(r, width, height);
+    renderer_resize_framebuffer(r, width, height);
 }

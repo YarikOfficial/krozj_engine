@@ -2,7 +2,6 @@
 #include <kengine/entity.h>
 #include <kengine/scene.h>
 
-//#define STBI_ONLY_PNG
 #define STBI_NO_BMP
 #define STBI_NO_PSD
 #define STBI_NO_TGA
@@ -13,83 +12,223 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb/stb_image.h>
 
+static void draw_scene(krenderer *r, kscene *s, float alpha);
+static void draw_screenquad(GLuint fbo, GLuint vao, GLuint color_texture, GLuint program);
+static void draw_postprocessing(krenderer *r);
 static char* load_shader(const char *filename);
 static GLuint compile_shader(GLenum type, const char* src);
-static void attributes_init(krenderer *r);
-static void buffers_init(krenderer *r);
-static void program_init(krenderer *r);
-static void framebuffer_init(krenderer *r);
-static void draw_entities(ktexture_manager *tm, krenderer *r, kscene *s, float alpha);
-static void build_from_entities(kecs *ecs, kentity *entities, int entity_count, float alpha, kvertex *vertices, GLuint *indices, unsigned int *index_count, unsigned int *vertex_count);
+static void scene_mesh_init(krenderer *r);
+static void scene_pass_init(krenderer *r);
+static void postprocess_mesh_init(krenderer *r);
+static void build_entity_quad(kscene *s, kentity e, float alpha, 
+                              kvertex *vertices, GLuint *indices);
 
+// RENDERER FLOW
 krenderer* renderer_init() {
     krenderer *r = calloc(1, sizeof(krenderer));
 
-    // Включаем полупрозрачность
+    // Настройки
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDisable(GL_DEPTH_TEST);
 
-    // Генерируем фреймбуфер
-    framebuffer_init(r);
-    // Генерируем шейдеры и загружаем программу
-    program_init(r);
-    // Генерируем VAO VBO EBO
-    buffers_init(r);
-    // Генерируем атрибуты
-    attributes_init(r);
+    // Загружаем стандартные ресурсы
+    renderer_load_texture(r, "textures/default.png");
+    renderer_load_shader(r, "shaders/default.vert", "shaders/default.frag");
+    r->final_shader = renderer_load_shader(r, "shaders/final.vert", "shaders/final.frag");
+
+    // Инициализация
+    scene_mesh_init(r);
+    scene_pass_init(r);
+
+    postprocess_mesh_init(r);
 
     return r;
 }
 
-void renderer_shutdown(krenderer *r){
-    glDeleteFramebuffers(1, &r->fbo);
-    glDeleteBuffers(1, &r->vbo);
-    glDeleteBuffers(1, &r->ebo);
-    glDeleteVertexArrays(1, &r->fbo);
+void renderer_shutdown(krenderer *r) {
+    for (int t = 0; t < r->textures.count; ++t) {
+        free(r->textures.array[t].path);
+    }
+    for (int t = 0; t < r->shaders.count; ++t) {
+        free(r->shaders.array[t].path_fragment);
+        free(r->shaders.array[t].path_vertex);
+    }
     free(r);
 }
 
-void renderer_draw(ktexture_manager *tm, krenderer *r, kscene *s, float alpha) {
-    // Рисуем в фреймбуфер (Pass 1)
-    glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
+void renderer_frame(krenderer *r, kscene *s, float alpha) {
+    draw_scene(r, s, alpha);
 
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    glBindVertexArray(r->vao);
-    draw_entities(tm, r, s, alpha);
-
-    // Рисуем в окно (Pass 2)
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, r->screen_texture);
-
-    glUseProgram(r->screen_program);
-    glUniform1f( // Время
-        r->screen_u_time_loc,
-        s->update_time
-    );
-
-    glBindVertexArray(r->screen_vao);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
+    draw_postprocessing(r);
 }
 
-void renderer_update_screen_texture(krenderer *r, int width, int height) {
-    glBindTexture(GL_TEXTURE_2D, r->screen_texture);
+uint32_t renderer_add_postprocess(krenderer *r,
+                                  const char *vertex_path,
+                                  const char *fragment_path) 
+{
+    if (r->postprocess_pass_count >= RENDERER_PASSES_LIMIT) 
+        return INVALID_INDEX;
+
+    uint32_t s = renderer_load_shader(r, vertex_path, fragment_path);
+    if (!s) return INVALID_INDEX;
+
+    // Выбираем слот постпроцесса
+    int idx = r->postprocess_pass_count++;
+    krender_pass *p = &r->postprocess_passes[idx];
+    
+    // Выставляем шейдер
+    p->shader = s;
+
+    // Создаем буфер
+    glGenFramebuffers(1, &p->fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, p->fbo);
+
+    // Создаем текстуру
+    glGenTextures(1, &p->color_texture);
+    glBindTexture(GL_TEXTURE_2D, p->color_texture);
+
     glTexImage2D(
         GL_TEXTURE_2D,
         0,
         GL_RGBA,
-        width,
-        height,
+        CAMERA_DEFAULT_WIDTH,
+        CAMERA_DEFAULT_HEIGHT,
         0,
         GL_RGBA,
         GL_UNSIGNED_BYTE,
         NULL
     );
+
+    // Выставляем параметры текстуры
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    // Присоединяем текстуру к буферу
+    glFramebufferTexture2D(
+        GL_FRAMEBUFFER, 
+        GL_COLOR_ATTACHMENT0, 
+        GL_TEXTURE_2D, 
+        p->color_texture, 
+        0
+    );
+
+    // Отвязываемся
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    return idx;
+}
+
+// RENDERER LOADING
+uint32_t renderer_load_texture(krenderer *r, const char* path) {
+    // Проверяем наличие в менеджере текстур
+    for (int idx = 0; idx < r->textures.count; ++idx)
+        if (strcmp(path, r->textures.array[idx].path) == 0)
+            return idx;       
+
+    if (r->textures.count >= RENDERER_TEXTURE_LIMIT) return 0;
+
+    // Загружаем текстуры
+    stbi_set_flip_vertically_on_load(1);
+    int width = 0, height = 0, channels = 0;
+    unsigned char *data = stbi_load(path, &width, &height, &channels, 4);
+    if (!data) {
+        printf("failed to load texture: %s\n", path);
+        return 0;
+    }
+
+    // Создаем буфер
+    GLuint buf;
+    glGenTextures(1, &buf);
+    glBindTexture(GL_TEXTURE_2D, buf);
+
+    // Загружаем текстуру в буфер
+    glTexImage2D(
+        GL_TEXTURE_2D, 
+        0, 
+        GL_RGBA, 
+        width, 
+        height, 
+        0, 
+        GL_RGBA, 
+        GL_UNSIGNED_BYTE, 
+        data
+    );
+
+    stbi_image_free(data);
+
+    // Задаем фильтрацию текстуры
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    // Добавляем запись в менеджер
+    uint32_t idx = r->textures.count++;
+    ktexture *t = &r->textures.array[idx];
+    t->width = width;
+    t->height = height;
+    t->id = buf;
+    t->path = malloc(strlen(path) + 1);
+    strcpy(t->path, path);
+
+    return idx;
+}
+
+uint32_t renderer_load_shader(krenderer *r, const char* path_vertex, const char* path_fragment) {
+    // Проверяем наличие в менеджере шейдеров
+    for (int idx = 0; idx < r->shaders.count; ++idx)
+        if (strcmp(path_fragment, r->shaders.array[idx].path_fragment) == 0 &&
+            strcmp(path_vertex, r->shaders.array[idx].path_vertex) == 0)
+            return idx;       
+
+    if (r->shaders.count >= RENDERER_SHADER_LIMIT)
+        return 0;
+
+    // Создаем программу
+    GLuint p = glCreateProgram();
+
+    GLuint v = compile_shader(GL_VERTEX_SHADER, path_vertex);
+    GLuint f = compile_shader(GL_FRAGMENT_SHADER, path_fragment);
+
+    if (!v || !f) return 0;
+
+    glAttachShader(p, v);
+    glAttachShader(p, f);
+    glLinkProgram(p);
+
+    glDeleteShader(v);
+    glDeleteShader(f);
+    
+    // Создаем запись
+    uint32_t idx = r->shaders.count++;
+    kshader *s = &r->shaders.array[idx];
+    s->program = p;
+    s->path_fragment = malloc(strlen(path_fragment) + 1);
+    s->path_vertex = malloc(strlen(path_vertex) + 1);
+    strcpy(s->path_vertex, path_vertex);
+    strcpy(s->path_fragment, path_fragment);
+
+    // Создаем локации
+    s->u_time_loc = glGetUniformLocation(s->program, "uTime");
+    s->u_projection_loc = glGetUniformLocation(s->program, "uProjection");
+    
+    return idx;
+}
+
+// RENDERER RESIZE
+void renderer_resize_framebuffer(krenderer *r, int width, int height) {
+    glBindTexture(GL_TEXTURE_2D, r->scene_pass.color_texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    
+    for (int i = 0; i < r->postprocess_pass_count; ++i) {
+        glBindTexture(GL_TEXTURE_2D, r->postprocess_passes[i].color_texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                    GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    }
+
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
@@ -114,58 +253,120 @@ void renderer_update_2Dmatrix(krenderer *r, kscene *s) {
     memcpy(r->projection, projection, sizeof(projection));
 }
 
-GLuint renderer_load_texture(ktexture_manager *tm, const char* path) {
-    // Проверяем наличие в менеджере текстур
-    for (int i = 0; i < tm->texture_count; ++i) {
-        if (strcmp(path, tm->textures[i].path) == 0) {
-            return i;       
+// STATICS
+static void draw_scene(krenderer *r, kscene *s, float alpha) {
+    // Подвязываемся
+    glBindFramebuffer(GL_FRAMEBUFFER, r->scene_pass.fbo);
+    glBindVertexArray(r->scene_mesh.vao);
+    glActiveTexture(GL_TEXTURE0);
+
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // Проходим по всем рисуемым энтити
+    for (int i = 0; i < s->ecs.render_count; ++i) {
+        kvertex vertices[4];
+        GLuint indices[6];
+
+        krender *er = &s->ecs.render[i];
+        kentity e = s->ecs.render_to_entity[i];
+
+        // Считаем вертексы и индексы для буферов
+        build_entity_quad(s, e, alpha, vertices, indices);
+
+        // Подключаем шейдер нужного энтити
+        glUseProgram(r->shaders.array[er->shader].program);
+
+        // Обновляем VBO
+        glBindBuffer(GL_ARRAY_BUFFER, r->scene_mesh.vbo);
+        glBufferData(
+            GL_ARRAY_BUFFER, 
+            sizeof(kvertex) * 4, 
+            vertices, 
+            GL_DYNAMIC_DRAW
+        );
+
+        // Обновляем EBO
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r->scene_mesh.ebo);
+        glBufferData(
+            GL_ELEMENT_ARRAY_BUFFER, 
+            sizeof(GLuint) * 6, 
+            indices, 
+            GL_DYNAMIC_DRAW
+        );
+
+        // Подключаем текстуру энтити
+        glBindTexture(GL_TEXTURE_2D, r->textures.array[er->texture].id);
+
+        // Передаем матрицу перевода из координат в clip-space
+        glUniformMatrix4fv(
+            r->shaders.array[er->shader].u_projection_loc,
+            1,
+            GL_FALSE,
+            r->projection
+        );
+
+        // Передаем время
+        glUniform1f(
+            r->shaders.array[er->shader].u_time_loc,
+            s->update_time
+        );
+
+        glDrawElements(
+            GL_TRIANGLES, 
+            6, 
+            GL_UNSIGNED_INT, 
+            0
+        );
+    }
+}
+
+static void draw_screenquad(GLuint fbo, GLuint vao, GLuint color_texture, GLuint program) {
+        // Подключаем фреймбуфер
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        // Подключаем текстуру
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, color_texture);
+        // Отрисовываем
+        glUseProgram(program);
+        glBindVertexArray(vao);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+}
+
+static void draw_postprocessing(krenderer *r) {
+    // Проходим по постпроцессинг{у
+    if (r->postprocess_pass_count > 0) {
+        draw_screenquad(
+            r->postprocess_passes[0].fbo,
+            r->postprocess_mesh.vao, 
+            r->scene_pass.color_texture, 
+            r->shaders.array[r->postprocess_passes[0].shader].program
+        );
+        for (int i = 1; i < r->postprocess_pass_count; ++i) {
+            draw_screenquad(
+                r->postprocess_passes[i].fbo,
+                r->postprocess_mesh.vao, 
+                r->postprocess_passes[i - 1].color_texture, 
+                r->shaders.array[r->postprocess_passes[i].shader].program
+            );
         }
+        // Финальная отрисовка на экран
+        draw_screenquad(
+            0,
+            r->postprocess_mesh.vao, 
+            r->postprocess_passes[r->postprocess_pass_count - 1].color_texture, 
+            r->shaders.array[r->final_shader].program
+        );
     }
-
-    if (tm->texture_count >= RENDERER_TEXTURE_LIMIT)
-        return 0;
-
-    // Загружаем текстуры
-    stbi_set_flip_vertically_on_load(1);
-    int width = 0, height = 0, channels = 0;
-    unsigned char *data = stbi_load(path, &width, &height, &channels, 4);
-    if (!data) {
-        printf("failed to load texture: %s\n", path);
-        return 0;
+    else {
+        // Рисуем напрямую
+        draw_screenquad(
+            0,
+            r->postprocess_mesh.vao, 
+            r->scene_pass.color_texture, 
+            r->shaders.array[r->final_shader].program
+        );
     }
-
-    GLuint t;
-    glGenTextures(1, &t);
-    glBindTexture(GL_TEXTURE_2D, t);
-
-    glTexImage2D(
-        GL_TEXTURE_2D, 
-        0, 
-        GL_RGBA, 
-        width, 
-        height, 
-        0, 
-        GL_RGBA, 
-        GL_UNSIGNED_BYTE, 
-        data
-    );
-    
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    stbi_image_free(data);
-
-    // Добавляем запись в менеджер
-    uint32_t texture_id = tm->texture_count;
-    ktexture *texture = &tm->textures[texture_id];
-    texture->width = width;
-    texture->height = height;
-    texture->id = t;
-    texture->path = malloc(strlen(path) + 1);
-    strcpy(texture->path, path);
-    tm->texture_count++;
-
-    return texture_id;
 }
 
 static char* load_shader(const char *filename) {
@@ -208,146 +409,16 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
-static void framebuffer_init(krenderer *r) {
-    // Постпроцессинг шейдеры
-    {
-        GLuint v = compile_shader(GL_VERTEX_SHADER, "shaders/screen.vert");
-        GLuint f = compile_shader(GL_FRAGMENT_SHADER, "shaders/screen.frag");
-
-        r->screen_program = glCreateProgram();
-        glAttachShader(r->screen_program, v);
-        glAttachShader(r->screen_program, f);
-        glLinkProgram(r->screen_program);
-
-        glDeleteShader(v);
-        glDeleteShader(f);
-
-        // Время
-        r->screen_u_time_loc = glGetUniformLocation(r->screen_program, "uTime");
-    }
-
-    // Создаем буфер
-    glGenFramebuffers(1, &r->fbo);
-    glBindFramebuffer(GL_FRAMEBUFFER, r->fbo);
-
-    {
-        // Создаем текстуру
-        glGenTextures(1, &r->screen_texture);
-        glBindTexture(GL_TEXTURE_2D, r->screen_texture);
-
-        glTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            GL_RGBA,
-            CAMERA_DEFAULT_WIDTH,
-            CAMERA_DEFAULT_HEIGHT,
-            0,
-            GL_RGBA,
-            GL_UNSIGNED_BYTE,
-            NULL
-        );
-
-        // Выставляем параметры текстуры
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-        // Присоединяем текстуру к буферу
-        glFramebufferTexture2D(
-            GL_FRAMEBUFFER, 
-            GL_COLOR_ATTACHMENT0, 
-            GL_TEXTURE_2D, 
-            r->screen_texture, 
-            0
-        );  
-    }
-
-    // FULLSCREEN QUAD
-    {
-        // Создаем VAO
-        glGenVertexArrays(1, &r->screen_vao);
-        glBindVertexArray(r->screen_vao);
-
-        // Создаем VBO
-        glGenBuffers(1, &r->screen_vbo);
-        glBindBuffer(GL_ARRAY_BUFFER, r->screen_vbo);
-        kscreen_vertex v[6];
-        v[0] = (kscreen_vertex){.position={-1, -1}, .uv = {0, 0}};
-        v[1] = (kscreen_vertex){.position={1, -1}, .uv = {1, 0}};
-        v[2] = (kscreen_vertex){.position={1, 1}, .uv = {1, 1}};
-        v[3] = (kscreen_vertex){.position={-1, -1}, .uv = {0, 0}};
-        v[4] = (kscreen_vertex){.position={1, 1}, .uv = {1, 1}};
-        v[5] = (kscreen_vertex){.position={-1, 1}, .uv = {0, 1}};
-        glBufferData(
-            GL_ARRAY_BUFFER, 
-            sizeof(kscreen_vertex) * 6, 
-            v, 
-            GL_STATIC_DRAW
-        );
-
-        // Включаем атрибуты
-        // 0. XY-Координаты
-        glVertexAttribPointer(
-            0, 
-            2, 
-            GL_FLOAT, 
-            GL_FALSE, 
-            sizeof(kscreen_vertex), 
-            (void*)offsetof(kscreen_vertex, position)
-        );
-        glEnableVertexAttribArray(0);
-        // 1. UV-Координаты
-        glVertexAttribPointer(
-            1, 
-            2, 
-            GL_FLOAT, 
-            GL_FALSE, 
-            sizeof(kscreen_vertex), 
-            (void*)offsetof(kscreen_vertex, uv)
-        );
-        glEnableVertexAttribArray(1);
-    }
-
-    // Отвязываемся
-    glBindVertexArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-}
-
-static void program_init(krenderer *r) {
-    GLuint v = compile_shader(GL_VERTEX_SHADER, "shaders/basic.vert");
-    GLuint f = compile_shader(GL_FRAGMENT_SHADER, "shaders/basic.frag");
-
-    r->program = glCreateProgram();
-    glAttachShader(r->program, v);
-    glAttachShader(r->program, f);
-    glLinkProgram(r->program);
-
-    glDeleteShader(v);
-    glDeleteShader(f);
-}
-
-static void buffers_init(krenderer *r) {
-    // VAO (Инструкция по чтению VBO)
-    glGenVertexArrays(1, &r->vao);
-    glBindVertexArray(r->vao);
-
-    // VBO (Данные о вертексах)
-    glGenBuffers(1, &r->vbo);
-    glBindBuffer(GL_ARRAY_BUFFER, r->vbo);
-
-    // EBO (Треугольники из индексов)
-    glGenBuffers(1, &r->ebo);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r->ebo);
-}
-
-static void attributes_init(krenderer *r) {
-    // Определяем юниформ переменную матрицы проекции
-    r->u_projection_loc = glGetUniformLocation(r->program, "uProjection");
-    
-    // Даем время
-    r->u_time_loc = glGetUniformLocation(r->program, "uTime");
+static void scene_mesh_init(krenderer *r) {
+    // VAO
+    glGenVertexArrays(1, &r->scene_mesh.vao);
+    glBindVertexArray(r->scene_mesh.vao);
+    // VBO
+    glGenBuffers(1, &r->scene_mesh.vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, r->scene_mesh.vbo);
+    // EBO
+    glGenBuffers(1, &r->scene_mesh.ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r->scene_mesh.ebo);
 
     // Включаем атрибуты
     // 0. XY-Координаты
@@ -359,130 +430,165 @@ static void attributes_init(krenderer *r) {
     // 2. Цвет
     glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(kvertex), (void*)offsetof(kvertex, color));
     glEnableVertexAttribArray(2);
+
+    // Отвязываемся
+    glBindVertexArray(0);
 }
 
-static void build_from_entities(kecs *ecs, kentity *entities, 
-                                int entity_count, float alpha, 
-                                kvertex *vertices, GLuint *indices, 
-                                unsigned int *index_count, 
-                                unsigned int *vertex_count) {
-    *vertex_count = 0;
-    *index_count = 0;
-    // Проходим по спрайтам сцены
-    for (int i = 0; i < entity_count; ++i) {
-        ktransform *transform = entity_get_transform(ecs, entities[i]);
-        krender *render = entity_get_render(ecs, entities[i]);
+static void scene_pass_init(krenderer *r) {
+    krender_pass *p = &r->scene_pass;
 
-        vec2 position_render = {
-            transform->position_previous.x * (1.0 - alpha) + transform->position.x * alpha,
-            transform->position_previous.y * (1.0 - alpha) + transform->position.y * alpha
-        };
+    // Не имеет своего шейдера
+    p->shader = -1;
 
-        // Формируем вершины и треугольники из спрайтов
-        // x0 y0
-        vertices[*vertex_count].position = (vec3){  position_render.x - transform->half_size.x, 
-                                                    position_render.y - transform->half_size.y,
-                                                    transform->depth };
-        vertices[*vertex_count].color = render->color;
-        vertices[*vertex_count].uv = (vec2){ 0.0f, 0.0f };
-        (*vertex_count)++;
-        // x0 y1
-        vertices[*vertex_count].position = (vec3){  position_render.x - transform->half_size.x, 
-                                                    position_render.y + transform->half_size.y,
-                                                    transform->depth };
+    // Создаем буфер
+    glGenFramebuffers(1, &p->fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, p->fbo);
 
-        vertices[*vertex_count].color = render->color;
-        vertices[*vertex_count].uv = (vec2){ 0.0f, 1.0f };
-        (*vertex_count)++;
-        // x1 y0
-        vertices[*vertex_count].position = (vec3){  position_render.x + transform->half_size.x, 
-                                                    position_render.y - transform->half_size.y,
-                                                    transform->depth };
+    // Создаем текстуру
+    glGenTextures(1, &p->color_texture);
+    glBindTexture(GL_TEXTURE_2D, p->color_texture);
 
-        vertices[*vertex_count].color = render->color;
-        vertices[*vertex_count].uv = (vec2){ 1.0f, 0.0f };
-        (*vertex_count)++;
-        // x1 y1
-        vertices[*vertex_count].position = (vec3){  position_render.x + transform->half_size.x, 
-                                                    position_render.y + transform->half_size.y,
-                                                    transform->depth };
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        GL_RGBA,
+        CAMERA_DEFAULT_WIDTH,
+        CAMERA_DEFAULT_HEIGHT,
+        0,
+        GL_RGBA,
+        GL_UNSIGNED_BYTE,
+        NULL
+    );
 
-        vertices[*vertex_count].color = render->color;
-        vertices[*vertex_count].uv = (vec2){ 1.0f, 1.0f };
-        (*vertex_count)++;
+    // Выставляем параметры текстуры
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-        unsigned int base = 4 * i;
-        indices[(*index_count)++] = base;     //00
-        indices[(*index_count)++] = base + 1; //01
-        indices[(*index_count)++] = base + 3; //11
-        indices[(*index_count)++] = base;     //00
-        indices[(*index_count)++] = base + 2; //10
-        indices[(*index_count)++] = base + 3; //11
-    }
+    // Присоединяем текстуру к буферу
+    glFramebufferTexture2D(
+        GL_FRAMEBUFFER, 
+        GL_COLOR_ATTACHMENT0, 
+        GL_TEXTURE_2D, 
+        p->color_texture, 
+        0
+    );  
+
+    // Отвязываемся
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-static void draw_entities(ktexture_manager *tm, krenderer *r, kscene *s, float alpha) {
-    kecs *ecs = &s->ecs;
-    for (int ra = 0; ra < s->ecs.render_count; ++ra) {
-        kvertex vertices[4];
-        GLuint indices[6];
-        unsigned int vertex_count = 0;
-        unsigned int index_count = 0;
+static void postprocess_mesh_init(krenderer *r) {
+    // VAO
+    glGenVertexArrays(1, &r->postprocess_mesh.vao);
+    glBindVertexArray(r->postprocess_mesh.vao);
+    // VBO
+    glGenBuffers(1, &r->postprocess_mesh.vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, r->postprocess_mesh.vbo);
+    kpostprocess_vertex v[4];
+    v[0] = (kpostprocess_vertex){.position={-1, -1}, .uv = {0, 0}};
+    v[1] = (kpostprocess_vertex){.position={1, -1}, .uv = {1, 0}};
+    v[2] = (kpostprocess_vertex){.position={1, 1}, .uv = {1, 1}};
+    v[3] = (kpostprocess_vertex){.position={-1, 1}, .uv = {0, 1}};
+    glBufferData(
+        GL_ARRAY_BUFFER, 
+        sizeof(kpostprocess_vertex) * 4, 
+        v, 
+        GL_STATIC_DRAW
+    );
+    // EBO
+    GLuint indices[6] = {0, 1, 2, 2, 3, 0};
+    glGenBuffers(1, &r->postprocess_mesh.ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r->postprocess_mesh.ebo);
+    glBufferData(
+        GL_ELEMENT_ARRAY_BUFFER, 
+        sizeof(GLuint) * 6, 
+        indices, 
+        GL_STATIC_DRAW
+    );
 
-        kentity e = ecs->render_to_entity[ra];
-        build_from_entities(
-            &s->ecs, &e, 
-            1, alpha, 
-            vertices, indices, 
-            &index_count, &vertex_count
-        );
+    // Включаем атрибуты
+    // 0. XY-Координаты
+    glVertexAttribPointer(
+        0, 
+        2, 
+        GL_FLOAT, 
+        GL_FALSE, 
+        sizeof(kpostprocess_vertex), 
+        (void*)offsetof(kpostprocess_vertex, position)
+    );
+    glEnableVertexAttribArray(0);
+    // 1. UV-Координаты
+    glVertexAttribPointer(
+        1, 
+        2, 
+        GL_FLOAT, 
+        GL_FALSE, 
+        sizeof(kpostprocess_vertex), 
+        (void*)offsetof(kpostprocess_vertex, uv)
+    );
+    glEnableVertexAttribArray(1);
 
-        // Отрисовка с помощью программы
-        glUseProgram(r->program);
+    // Отвязываемся
+    glBindVertexArray(0);
+}
 
-        // Обновляем буффер новыми данными
-        glBindBuffer(GL_ARRAY_BUFFER, r->vbo);
-        glBufferData(
-            GL_ARRAY_BUFFER, 
-            sizeof(kvertex) * vertex_count, 
-            vertices, 
-            GL_DYNAMIC_DRAW
-        );
+void build_entity_quad(kscene *s, kentity e, float alpha, 
+                       kvertex *vertices, GLuint *indices) 
+{
+    ktransform *transform = entity_get_transform(&s->ecs, e);
+    krender *render = entity_get_render(&s->ecs, e);
 
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r->ebo);
-        glBufferData(
-            GL_ELEMENT_ARRAY_BUFFER, 
-            sizeof(GLuint) * index_count, 
-            indices, 
-            GL_DYNAMIC_DRAW
-        );
+    vec2 position_render = {
+        transform->position_previous.x * (1.0 - alpha) + transform->position.x * alpha,
+        transform->position_previous.y * (1.0 - alpha) + transform->position.y * alpha
+    };
 
-        // Текстуры
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, tm->textures[ecs->render[ra].texture].id);
-        // GLuint tLoc = glGetUniformLocation(r->program, "uTexture");
-        // glUniform1i(tLoc, 0);
+    // Вертексы
+    int vertex_count = 0;
+    // Формируем вершины и треугольники из спрайтов
+    // x0 y0
+    vertices[vertex_count].position = (vec3){  position_render.x - transform->half_size.x, 
+                                                position_render.y - transform->half_size.y,
+                                                transform->depth };
+    vertices[vertex_count].color = render->color;
+    vertices[vertex_count].uv = (vec2){ 0.0f, 0.0f };
+    (vertex_count)++;
+    // x0 y1
+    vertices[vertex_count].position = (vec3){  position_render.x - transform->half_size.x, 
+                                                position_render.y + transform->half_size.y,
+                                                transform->depth };
 
-        // Матрица перевода из координат в clip-space
-        glUniformMatrix4fv(
-            r->u_projection_loc,
-            1,
-            GL_FALSE,
-            r->projection
-        );
+    vertices[vertex_count].color = render->color;
+    vertices[vertex_count].uv = (vec2){ 0.0f, 1.0f };
+    (vertex_count)++;
+    // x1 y0
+    vertices[vertex_count].position = (vec3){  position_render.x + transform->half_size.x, 
+                                                position_render.y - transform->half_size.y,
+                                                transform->depth };
 
-        // Время
-        glUniform1f(
-            r->u_time_loc,
-            s->update_time
-        );
+    vertices[vertex_count].color = render->color;
+    vertices[vertex_count].uv = (vec2){ 1.0f, 0.0f };
+    (vertex_count)++;
+    // x1 y1
+    vertices[vertex_count].position = (vec3){  position_render.x + transform->half_size.x, 
+                                                position_render.y + transform->half_size.y,
+                                                transform->depth };
 
-        glBindVertexArray(r->vao);
-        glDrawElements(
-            GL_TRIANGLES, 
-            index_count, 
-            GL_UNSIGNED_INT, 
-            0
-        );
-    }
+    vertices[vertex_count].color = render->color;
+    vertices[vertex_count].uv = (vec2){ 1.0f, 1.0f };
+    (vertex_count)++;
+
+    // Индексы
+    int index_count = 0;
+    unsigned int base = 4 * 0;
+    indices[(index_count)++] = base;     //00
+    indices[(index_count)++] = base + 1; //01
+    indices[(index_count)++] = base + 3; //11
+    indices[(index_count)++] = base;     //00
+    indices[(index_count)++] = base + 2; //10
+    indices[(index_count)++] = base + 3; //11
 }

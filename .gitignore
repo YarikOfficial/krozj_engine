@@ -3,6 +3,7 @@ build/
 *.ini
 *.txt
 *.log
+*.old
 
 # Prerequisites
 *.d

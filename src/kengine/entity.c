@@ -72,7 +72,7 @@ void entity_teleport(kscene *s, kentity e, vec2 position) {
     transform->position = position;
 }
 
-kentity entity_create(kscene *s, ktexture_manager *tm, const char *path) {
+kentity entity_create(kscene *s, krenderer *rr, const char *path) {
     kecs *ecs = &s->ecs;
 
     // расширяем массивы e -> component
@@ -101,8 +101,9 @@ kentity entity_create(kscene *s, ktexture_manager *tm, const char *path) {
     t.half_size = (vec2){ ENTITY_DEFAULT_WIDTH / 2.0f, ENTITY_DEFAULT_HEIGHT / 2.0f };
 
     krender r = {0};
+    r.shader = 0; // Стандартный шейдер
     r.color = COLOR_WHITE;
-    if (path) r.texture = renderer_load_texture(tm, path);
+    if (path) r.texture = renderer_load_texture(rr, path);
 
     kcollider c = {0};
     c.type = COLLIDER_AABB;
@@ -181,4 +182,14 @@ void entity_set_color(kscene *s, kentity e, kcolor color) {
     if (!r) return;
 
     r->color = color;
+}
+
+void entity_set_shader(krenderer *r,
+                       kscene *s, 
+                       kentity e,
+                       const char *vertex_path,
+                       const char *fragment_path)
+{
+    krender *re = entity_get_render(&s->ecs, e);
+    re->shader = renderer_load_shader(r, "shaders/test.vert","shaders/test.frag");
 }

@@ -21,7 +21,7 @@ void spawn_circ(vec2 pos) {
     kentity new = kengine_entity_create("textures/circle.png");
     kengine_entity_make_circ(new, 128);
     kengine_entity_teleport(new, pos);
-    kengine_entity_set_color(new, COLOR_GREEN);
+    kengine_entity_set_color(new, COLOR_YELLOW);
 }
 void physics_update(float dt) {
     kscene *s = context_get_scene(&kengine.context);
@@ -93,6 +93,11 @@ int main() {
     kengine_resize_camera(100000, 100000);
     kengine.gravity = 0;
 
+    kengine_add_postprocess(
+        "shaders/bloom.vert",
+        "shaders/bloom.frag"
+    );
+
     // balls
     int ball_dist = 30000;
     for (int i = 0; i < 48; ++i)
@@ -131,6 +136,7 @@ int main() {
     kengine_entity_teleport(hero, (vec2){0, 1000});
     kengine_entity_make_dynamic(hero);
     kengine_entity_make_aabb(hero, (vec2){15000,15000});
+    kengine_entity_set_shader(hero, "shaders/test.frag", "shaders/test.vert");
 
     kengine_run();
     kengine_shutdown();

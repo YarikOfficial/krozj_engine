@@ -19,14 +19,27 @@ float random(vec2 st)
 }
 
 void main() {
-    // dissolve
-    // vec2 cell = floor(vUV * 100.0);
-    // float noise = random(cell);
-    // if (noise < mod(uTime / 5.0, 1))
-    //     discard;
-
     vec2 uv = vUV;
     vec4 tex = texture(uTexture, uv);
+
+    vec3 glow = vec3(0);
+
+    for(float x=-2; x<=2; x++)
+    for(float y=-2; y<=2; y++)
+    {
+        glow += texture(
+            uTexture,
+            vUV + vec2(x,y)*0.002
+        ).rgb;
+    }
+
+    color = vec4(tex.rgb + glow*0.02, 1.0);
+    // dissolve
+    vec2 cell = floor(vUV * 100.0);
+    float noise = random(cell);
+    if (noise < mod(uTime / 5.0, 1))
+        discard;
+
     // vec3 col = vec3(tex);
     // float pulse = (1 + sin(uTime * 2)) / 2;
 
@@ -46,5 +59,5 @@ void main() {
     // if (uv.x > 1 - bd || uv.x < bd ||
     //     uv.y > 1 - bd || uv.y < bd)
     //     color = vec4(0, 0, 0, 1);
-    color = tex * vColor;
+    // color = tex * vColor;
 }

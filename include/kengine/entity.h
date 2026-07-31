@@ -3,8 +3,7 @@
 #include "core.h"
 
 typedef struct kscene kscene;
-typedef struct kwindow kwindow;
-typedef struct ktexture_manager ktexture_manager;
+typedef struct krenderer krenderer;
 
 typedef enum COLLIDER_TYPE { COLLIDER_CIRCLE, COLLIDER_AABB, COLLIDER_COUNT} COLLIDER_TYPE;
 
@@ -113,7 +112,7 @@ SPARSE_SET_FUNCS(kmaterial, material)
 SPARSE_SET_FUNCS(kphysics, physics)
 SPARSE_SET_FUNCS(krender, render)
 
-kentity entity_create(kscene *s, ktexture_manager *tm, const char *path);
+kentity entity_create(kscene *s, krenderer *r, const char *path);
 void entity_delete(kscene* s, kentity e);
 void entity_move(kscene* s, kentity e, vec2 position);
 void entity_teleport(kscene* s, kentity e, vec2 position);
@@ -130,3 +129,8 @@ void entity_make_kinematic(kscene* s, kentity e);
 void entity_make_dynamic(kscene* s, kentity e);
 
 void entity_set_color(kscene* s, kentity e, kcolor color);
+void entity_set_shader(krenderer *r,
+                       kscene *s, 
+                       kentity e,
+                       const char *vertex_path,
+                       const char *fragment_path);

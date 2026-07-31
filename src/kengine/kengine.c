@@ -226,7 +226,7 @@ bool kengine_entities_collide(kentity a, kentity b) {
 kentity kengine_entity_create(const char *path) {
     return entity_create(
         context_get_scene(&kengine.context),
-        context_get_texture_manager(&kengine.context),
+        context_get_renderer(&kengine.context),
         path
     );
 }
@@ -273,6 +273,19 @@ void kengine_entity_set_color(kentity e, kcolor color) {
     entity_set_color(context_get_scene(&kengine.context), e, color);
 }
 
+void kengine_entity_set_shader(kentity e,
+                        const char *vertex_path,
+                        const char *fragment_path)
+{
+    entity_set_shader(
+        context_get_renderer(&kengine.context),
+        context_get_scene(&kengine.context),
+        e,
+        vertex_path,
+        fragment_path
+    );
+}
+
 // CAMERA
 kcamera* kengine_get_camera() {
     return &context_get_scene(&kengine.context)->camera;
@@ -282,7 +295,7 @@ void kengine_move_camera(float x, float y, float z) {
     kscene *s = context_get_scene(&kengine.context);
     s->camera.position = (vec3){x, y, z};
     renderer_update_2Dmatrix(context_get_renderer(&kengine.context), 
-                           context_get_scene(&kengine.context));
+                             context_get_scene(&kengine.context));
 }
 
 void kengine_resize_camera(float width, float height) {
@@ -293,7 +306,25 @@ void kengine_resize_camera(float width, float height) {
     float ratio = (float)w->width / w->height;
     c->size.x = c->size.y * ratio;
     renderer_update_2Dmatrix(context_get_renderer(&kengine.context), 
-                           context_get_scene(&kengine.context));
+                             context_get_scene(&kengine.context));
+}
+
+uint32_t kengine_add_postprocess(const char *vertex_path,
+                                 const char *fragment_path)
+{
+    uint32_t idx = renderer_add_postprocess(
+        context_get_renderer(&kengine.context),
+        vertex_path,
+        fragment_path
+    );
+
+    renderer_resize_framebuffer(
+        context_get_renderer(&kengine.context),
+        context_get_window(&kengine.context)->width,
+        context_get_window(&kengine.context)->height
+    );
+
+    return idx;
 }
 
 // SCENES
@@ -309,7 +340,7 @@ void kengine_scene_change(kscene *scene) {
     scene->camera.size.x = scene->camera.size.y * ratio;
 
     renderer_update_2Dmatrix(context_get_renderer(&kengine.context), 
-                           context_get_scene(&kengine.context));
+                             context_get_scene(&kengine.context));
 }
 
 // RENDER
@@ -322,8 +353,7 @@ static void kengine_frame_render() {
 
     float alpha = s->physics_accumulator / KENGINE_PHYSICS_DELTA;
 
-    renderer_draw(
-        context_get_texture_manager(&kengine.context),
+    renderer_frame(
         context_get_renderer(&kengine.context), 
         context_get_scene(&kengine.context),
         alpha
@@ -356,13 +386,12 @@ void kengine_window_init(const char *title, int width, int height,
     glfwSwapInterval(kengine.vsync_on ? 1 : 0);
 
     kengine.context.renderer = renderer_init();
-    renderer_update_screen_texture(
+    renderer_resize_framebuffer(
         kengine.context.renderer, 
         kengine.context.window->width, 
         kengine.context.window->height
     );
 
-    kengine.context.texture_manager = calloc(1, sizeof(ktexture_manager));
     kengine.context.input = calloc(1, sizeof(kinput));
 
     kscene *scene = scene_create(callback_frame, callback_physics);
@@ -374,11 +403,7 @@ void kengine_window_init(const char *title, int width, int height,
 void kengine_window_shutdown() {   
     imgui_shutdown();
 
-    ktexture_manager *tm = context_get_texture_manager(&kengine.context);
-    for (int i = 0; i < tm->texture_count; ++i)
-        free(tm->textures[i].path);
     renderer_shutdown(kengine.context.renderer);
-    free(kengine.context.texture_manager);
     scene_delete(kengine.context.scene);
     window_destroy(kengine.context.window);
 

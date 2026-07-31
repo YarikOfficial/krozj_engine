@@ -3,7 +3,6 @@
 typedef struct kwindow kwindow;
 typedef struct kscene kscene;
 typedef struct krenderer krenderer;
-typedef struct ktexture_manager ktexture_manager;
 
 typedef struct kinput {
     unsigned char keys[GLFW_KEY_LAST + 1];
@@ -25,7 +24,6 @@ typedef struct kcontext {
     kwindow *window;
     kscene *scene;
     krenderer *renderer;
-    ktexture_manager *texture_manager;
     kinput *input;
 } kcontext;
 
@@ -37,9 +35,6 @@ static inline kscene* context_get_scene(kcontext *ctx) {
 }
 static inline krenderer* context_get_renderer(kcontext *ctx) {
     return ctx->renderer;
-}
-static inline ktexture_manager* context_get_texture_manager(kcontext *ctx) {
-    return ctx->texture_manager;
 }
 static inline kinput* context_get_input(kcontext *ctx) {
     return ctx->input;
