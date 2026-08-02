@@ -48,15 +48,37 @@ typedef struct kmesh {
     GLuint ebo;
 } kmesh;
 
+typedef enum U_VALUE_TYPE { U_VALUE_1F, U_VALUE_2F, U_VALUE_3F, U_VALUE_4F } U_VALUE_TYPE;
+typedef struct ku_value {
+    float x;
+    float y;
+    float z;
+    float w;
+    U_VALUE_TYPE type;
+} ku_value;
+
+typedef struct kuniform {
+    char name[RENDERER_U_NAME_LIMIT];
+    GLint location;
+    ku_value value;
+} kuniform;
+
+typedef struct ku_custom {
+    kuniform array[RENDERER_U_CUSTOM_LIMIT];
+    int count;
+} ku_custom;
+
 typedef struct krender_pass {
     GLuint fbo;
-    uint32_t shader;
+    kindex_shader shader;
 
     GLuint texture_input[RENDERER_PASS_INPUT_LIMIT];
     uint8_t texture_input_count;
 
     GLuint texture_output[RENDERER_PASS_OUTPUT_LIMIT];
     uint8_t texture_output_count;
+
+    ku_custom u_custom;
 } krender_pass;
 
 typedef struct krenderer {
@@ -75,14 +97,14 @@ typedef struct krenderer {
     int postprocess_pass_count;
 
     // Финальная отрисовка
-    uint32_t final_shader;
+    kindex_shader final_shader;
 } krenderer;
 
 krenderer* renderer_init();
 void renderer_shutdown(krenderer *r);
 void renderer_frame(krenderer *r, kscene *s, float alpha);
 
-uint32_t renderer_add_postprocess(krenderer *r,
+kindex_pass renderer_add_postprocess_pass(krenderer *r,
                                   const char *vertex_path,
                                   const char *fragment_path,
                                   GLuint *texture_input,
@@ -90,10 +112,13 @@ uint32_t renderer_add_postprocess(krenderer *r,
                                   GLuint *texture_output,
                                   uint8_t texture_output_count);
 
-uint32_t renderer_load_texture(krenderer *r, const char* path);
-uint32_t renderer_load_shader(krenderer *r, 
+kindex_texture renderer_load_texture(krenderer *r, const char* path);
+kindex_shader renderer_load_shader(krenderer *r, 
                               const char* vertex_path,
                               const char* fragment_path);
+
+void renderer_uniform_create(krenderer *r, kindex_shader s, ku_custom *u_custom, const char *name);
+void renderer_uniform_set(ku_custom *u_custom, const char *name, ku_value value);
 
 void renderer_resize_framebuffer(krenderer *r, int width, int height);
 void renderer_update_2Dmatrix(krenderer *r, kscene *s);

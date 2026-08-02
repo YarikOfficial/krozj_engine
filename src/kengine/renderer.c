@@ -14,7 +14,8 @@
 
 static void draw_scene(krenderer *r, kscene *s, float alpha);
 static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input, 
-                            GLuint texture_input_count, kshader *shader);
+                            GLuint texture_input_count, kshader *shader,
+                            ku_custom *u_custom);
 static void draw_postprocessing(krenderer *r);
 static char* load_shader(const char *filename);
 static GLuint compile_shader(GLenum type, const char* src);
@@ -23,6 +24,7 @@ static void scene_pass_init(krenderer *r);
 static void postprocess_mesh_init(krenderer *r);
 static void build_entity_quad(kscene *s, kentity e, float alpha, 
                               kvertex *vertices, GLuint *indices);
+static void u_custom_apply(ku_custom *uc);
 
 // RENDERER FLOW
 krenderer* renderer_init() {
@@ -64,7 +66,7 @@ void renderer_frame(krenderer *r, kscene *s, float alpha) {
     draw_postprocessing(r);
 }
 
-uint32_t renderer_add_postprocess(krenderer *r,
+kindex_pass renderer_add_postprocess_pass(krenderer *r,
                                   const char *vertex_path,
                                   const char *fragment_path,
                                   GLuint *texture_input,
@@ -146,7 +148,7 @@ uint32_t renderer_add_postprocess(krenderer *r,
 }
 
 // RENDERER LOADING
-uint32_t renderer_load_texture(krenderer *r, const char* path) {
+kindex_texture renderer_load_texture(krenderer *r, const char* path) {
     // Проверяем наличие в менеджере текстур
     for (int idx = 0; idx < r->textures.count; ++idx)
         if (strcmp(path, r->textures.array[idx].path) == 0)
@@ -199,7 +201,7 @@ uint32_t renderer_load_texture(krenderer *r, const char* path) {
     return idx;
 }
 
-uint32_t renderer_load_shader(krenderer *r, const char* path_vertex, const char* path_fragment) {
+kindex_shader renderer_load_shader(krenderer *r, const char* path_vertex, const char* path_fragment) {
     // Проверяем наличие в менеджере шейдеров
     for (int idx = 0; idx < r->shaders.count; ++idx)
         if (strcmp(path_fragment, r->shaders.array[idx].path_fragment) == 0 &&
@@ -239,6 +241,32 @@ uint32_t renderer_load_shader(krenderer *r, const char* path_vertex, const char*
     s->u_projection_loc = glGetUniformLocation(s->program, "uProjection");
     
     return idx;
+}
+
+void renderer_uniform_create(krenderer *r, kindex_shader s, ku_custom *u_custom, const char *name) {
+    for (int i = 0; i < u_custom->count; ++i) {
+        if (strcmp(u_custom->array[i].name, name) == 0) {
+            return;
+        }
+    }
+    if (u_custom->count >= RENDERER_U_CUSTOM_LIMIT)
+        return;
+    
+    kuniform *u = &u_custom->array[u_custom->count++];
+    strncpy(u->name, name, RENDERER_U_NAME_LIMIT);
+
+    kshader *shader = &r->shaders.array[s];
+    u->location = glGetUniformLocation(shader->program, name);
+}
+
+void renderer_uniform_set(ku_custom *u_custom, const char *name, ku_value value) {
+    for (int i = 0; i < u_custom->count; ++i) {
+        kuniform *u = &u_custom->array[i];
+        if (strcmp(u->name, name) == 0) {
+            u->value = value;
+            break;
+        }
+    }
 }
 
 // RENDERER RESIZE
@@ -338,6 +366,11 @@ static void draw_scene(krenderer *r, kscene *s, float alpha) {
             s->update_time
         );
 
+        // Обновляем входные параметры
+        ku_custom *uc = &er->u_custom;
+        u_custom_apply(uc);
+
+        // Рисуем
         glDrawElements(
             GL_TRIANGLES, 
             6, 
@@ -348,7 +381,8 @@ static void draw_scene(krenderer *r, kscene *s, float alpha) {
 }
 
 static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input, 
-                            GLuint texture_input_count, kshader *shader)
+                            GLuint texture_input_count, kshader *shader,
+                            ku_custom *u_custom)
 {
     // Подключаем фреймбуфер
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
@@ -358,14 +392,17 @@ static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input,
         glActiveTexture(GL_TEXTURE0 + i);
         glBindTexture(GL_TEXTURE_2D, texture_input[i]);
     }
-    // Отрисовываем
+    // Подключаем шейдер
     glUseProgram(shader->program);
     glBindVertexArray(vao);
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    // Обновляем входные данные
+    u_custom_apply(u_custom);
     // Обновляем входные ссылки на текстуры
     for (int i = 0; i < texture_input_count; ++i) {
         glUniform1i(shader->u_texture_loc[i], i);
     }
+    // Отрисовываем
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }
 
 static void draw_postprocessing(krenderer *r) {
@@ -377,7 +414,8 @@ static void draw_postprocessing(krenderer *r) {
                 r->postprocess_mesh.vao, 
                 r->postprocess_passes[i].texture_input, 
                 r->postprocess_passes[i].texture_input_count, 
-                &r->shaders.array[r->postprocess_passes[i].shader]
+                &r->shaders.array[r->postprocess_passes[i].shader],
+                &r->postprocess_passes[i].u_custom
             );
         }
         // Финальная отрисовка на экран
@@ -386,7 +424,8 @@ static void draw_postprocessing(krenderer *r) {
             r->postprocess_mesh.vao, 
             r->postprocess_passes[r->postprocess_pass_count - 1].texture_output, 
             r->postprocess_passes[r->postprocess_pass_count - 1].texture_output_count, 
-            &r->shaders.array[r->final_shader]
+            &r->shaders.array[r->final_shader],
+            &r->postprocess_passes[r->postprocess_pass_count - 1].u_custom
         );
     }
     else {
@@ -396,7 +435,8 @@ static void draw_postprocessing(krenderer *r) {
             r->postprocess_mesh.vao, 
             r->scene_pass.texture_output, 
             r->scene_pass.texture_output_count,
-            &r->shaders.array[r->final_shader]
+            &r->shaders.array[r->final_shader],
+            &r->scene_pass.u_custom
         );
     }
 }
@@ -627,4 +667,29 @@ void build_entity_quad(kscene *s, kentity e, float alpha,
     indices[(index_count)++] = base;     //00
     indices[(index_count)++] = base + 2; //10
     indices[(index_count)++] = base + 3; //11
+}
+
+static void u_custom_apply(ku_custom *uc) {
+    for (int i = 0; i < uc->count; ++i) {
+        kuniform *u = &uc->array[i];
+        switch (u->value.type)
+        {
+        case U_VALUE_1F:
+            glUniform1f(u->location, u->value.x);
+            break;
+        case U_VALUE_2F:
+            glUniform2f(u->location, u->value.x, u->value.y);
+            break;
+        case U_VALUE_3F:
+            glUniform3f(u->location, u->value.x, u->value.y, 
+                                        u->value.z);
+            break;
+        case U_VALUE_4F:
+            glUniform4f(u->location, u->value.x, u->value.y, 
+                                        u->value.z, u->value.w);
+            break;
+        default: 
+            break;
+        }
+    }
 }

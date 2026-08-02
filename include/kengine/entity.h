@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "renderer.h"
 
 typedef struct kscene kscene;
 typedef struct krenderer krenderer;
@@ -43,12 +44,14 @@ typedef struct kphysics {
 } kphysics;
 
 typedef struct krender {
-    uint32_t texture;
-    uint32_t shader;
+    kindex_texture texture;
     kcolor color;
+
+    kindex_shader shader;
+    ku_custom u_custom;
 } krender;
 
-typedef uint32_t kentity;
+typedef kindex kentity;
 
 #define SPARSE_SET_DECLARE(type, name) \
     type *name;\
@@ -137,3 +140,4 @@ void entity_set_shader(krenderer *r,
                        kentity e,
                        const char *vertex_path,
                        const char *fragment_path);
+kindex_shader entity_get_shader(krenderer *r, kscene *s, kentity e);

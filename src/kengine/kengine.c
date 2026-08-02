@@ -317,33 +317,6 @@ void kengine_resize_camera(float width, float height) {
                              context_get_scene(&kengine.context));
 }
 
-// POSTPROCESSING
-uint32_t kengine_add_postprocess(const char *vertex_path,
-                                 const char *fragment_path,
-                                 GLuint *texture_input,
-                                 uint8_t texture_input_count,
-                                 GLuint *texture_output,
-                                 uint8_t texture_output_count)
-{
-    uint32_t idx = renderer_add_postprocess(
-        context_get_renderer(&kengine.context),
-        vertex_path,
-        fragment_path,
-        texture_input,
-        texture_input_count,
-        texture_output,
-        texture_output_count
-    );
-
-    renderer_resize_framebuffer(
-        context_get_renderer(&kengine.context),
-        context_get_window(&kengine.context)->width,
-        context_get_window(&kengine.context)->height
-    );
-
-    return idx;
-}
-
 // SCENES
 void kengine_scene_change(kscene *scene) {
     kscene *s = context_get_scene(&kengine.context);
@@ -425,6 +398,89 @@ void kengine_window_shutdown() {
     window_destroy(kengine.context.window);
 
     kengine.running = false;
+}
+
+// POSTPROCESSING
+uint32_t kengine_add_postprocess_pass(const char *vertex_path,
+                                 const char *fragment_path,
+                                 GLuint *texture_input,
+                                 uint8_t texture_input_count,
+                                 GLuint *texture_output,
+                                 uint8_t texture_output_count)
+{
+    uint32_t idx = renderer_add_postprocess_pass(
+        context_get_renderer(&kengine.context),
+        vertex_path,
+        fragment_path,
+        texture_input,
+        texture_input_count,
+        texture_output,
+        texture_output_count
+    );
+
+    renderer_resize_framebuffer(
+        context_get_renderer(&kengine.context),
+        context_get_window(&kengine.context)->width,
+        context_get_window(&kengine.context)->height
+    );
+
+    return idx;
+}
+
+kindex_shader kengine_entity_get_shader(kentity e) {
+    entity_get_shader(
+        context_get_renderer(&kengine.context),
+        context_get_scene(&kengine.context),
+        e
+    );
+}
+
+void kengine_entity_uniform_create(kentity e, const char *name) {
+    kscene *scene = context_get_scene(&kengine.context);
+    krender *render = entity_get_render(&scene->ecs, e);
+    renderer_uniform_create(
+        context_get_renderer(&kengine.context),
+        render->shader,
+        &render->u_custom,
+        name
+    );
+}
+
+void kengine_entity_uniform_set(kentity e, const char *name, ku_value value) {
+    kscene *scene = context_get_scene(&kengine.context);
+    krender *render = entity_get_render(&scene->ecs, e);
+    renderer_uniform_set(
+        &render->u_custom,
+        name,
+        value
+    );
+}
+
+kindex_shader kengine_pass_get_shader(kindex_pass p) {
+    krenderer *r = context_get_renderer(&kengine.context);
+
+    return r->postprocess_passes[p].shader;
+}
+
+void kengine_pass_uniform_create(kindex_pass p, const char *name) {
+    krenderer *renderer = context_get_renderer(&kengine.context);
+    krender_pass *pass = &renderer->postprocess_passes[p];
+    renderer_uniform_create(
+        renderer,
+        pass->shader,
+        &pass->u_custom,
+        name
+    );
+}
+
+void kengine_pass_uniform_set(kindex_pass p, const char *name, ku_value value) {
+    krenderer *renderer = context_get_renderer(&kengine.context);
+    krender_pass *pass = &renderer->postprocess_passes[p];
+    renderer_uniform_set(
+        &pass->u_custom,
+        name,
+        value
+    );
 }
 
 // HELPERS

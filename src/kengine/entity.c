@@ -209,3 +209,7 @@ void entity_set_shader(krenderer *r,
     krender *re = entity_get_render(&s->ecs, e);
     re->shader = renderer_load_shader(r, vertex_path, fragment_path);
 }
+
+kindex_shader entity_get_shader(krenderer *r, kscene *s, kentity e) {
+    return entity_get_render(&s->ecs, e)->shader;
+}

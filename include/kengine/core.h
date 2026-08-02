@@ -34,6 +34,8 @@
 #define RENDERER_PASS_LIMIT 128
 #define RENDERER_PASS_INPUT_LIMIT 4
 #define RENDERER_PASS_OUTPUT_LIMIT 4
+#define RENDERER_U_CUSTOM_LIMIT 16
+#define RENDERER_U_NAME_LIMIT 32
 
 #define CAMERA_DEFAULT_WIDTH 1920
 #define CAMERA_DEFAULT_HEIGHT 1080
@@ -52,6 +54,13 @@
 
 #define KPAIR_MAP_LIMIT 65536
 #define KPAIR_MAP_BUCKET_DEFAULT_CAP 64
+
+typedef uint32_t kindex;
+
+// Renderer
+typedef kindex kindex_pass;
+typedef kindex kindex_shader;
+typedef kindex kindex_texture;
 
 typedef struct vec2 {
     float x;
@@ -89,7 +98,6 @@ static inline float vec2_module(vec2 a) {
 static inline vec2 vec3_to_vec2(vec3 from) {
     return (vec2){from.x, from.y};
 }
-
 
 typedef struct {
     float r;

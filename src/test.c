@@ -87,31 +87,80 @@ void update(float dt) {
 
 void blum_apply() {
     // Postprocessing
+    // Brightpass
     GLuint input[1] = {kengine_get_scene_texture()};
     GLuint output[1];
-    kengine_add_postprocess(
+    kengine_add_postprocess_pass(
         "shaders/screen/default.vert",
         "shaders/screen/brightpass.frag",
         input, 1,
         output, 1
     );
+
+    // Blur horizontal
     input[0] = output[0];
-    kengine_add_postprocess(
+    kindex_pass ph = kengine_add_postprocess_pass(
         "shaders/screen/default.vert",
-        "shaders/screen/blur_horizontal.frag",
+        "shaders/screen/blur.frag",
         input, 1,
         output, 1
     );
+    kengine_pass_uniform_create(ph, "uDirection");
+    kengine_pass_uniform_create(ph, "uResolution");
+    kengine_pass_uniform_set(ph, "uDirection", 
+        (ku_value){ .x = 1, .y = 0, .type = U_VALUE_2F });
+    kengine_pass_uniform_set(ph, "uResolution", 
+        (ku_value){ .x = 640, .y = 480, .type = U_VALUE_2F });
+
+    // Blur horizontal
     input[0] = output[0];
-    kengine_add_postprocess(
+    ph = kengine_add_postprocess_pass(
         "shaders/screen/default.vert",
-        "shaders/screen/blur_vertical.frag",
+        "shaders/screen/blur.frag",
         input, 1,
         output, 1
     );
+    kengine_pass_uniform_create(ph, "uDirection");
+    kengine_pass_uniform_create(ph, "uResolution");
+    kengine_pass_uniform_set(ph, "uDirection", 
+        (ku_value){ .x = 1, .y = 0, .type = U_VALUE_2F });
+    kengine_pass_uniform_set(ph, "uResolution", 
+        (ku_value){ .x = 320, .y = 240, .type = U_VALUE_2F });
+
+    // Blur vertical
+    input[0] = output[0];
+    kindex_pass pv = kengine_add_postprocess_pass(
+        "shaders/screen/default.vert",
+        "shaders/screen/blur.frag",
+        input, 1,
+        output, 1
+    );
+    kengine_pass_uniform_create(pv, "uDirection");
+    kengine_pass_uniform_create(pv, "uResolution");
+    kengine_pass_uniform_set(pv, "uDirection", 
+        (ku_value){ .x = 0, .y = 1, .type = U_VALUE_2F });
+    kengine_pass_uniform_set(pv, "uResolution", 
+        (ku_value){ .x = 640, .y = 480, .type = U_VALUE_2F });
+
+    // Blur vertical
+    input[0] = output[0];
+    pv = kengine_add_postprocess_pass(
+        "shaders/screen/default.vert",
+        "shaders/screen/blur.frag",
+        input, 1,
+        output, 1
+    );
+    kengine_pass_uniform_create(pv, "uDirection");
+    kengine_pass_uniform_create(pv, "uResolution");
+    kengine_pass_uniform_set(pv, "uDirection", 
+        (ku_value){ .x = 0, .y = 1, .type = U_VALUE_2F });
+    kengine_pass_uniform_set(pv, "uResolution", 
+        (ku_value){ .x = 320, .y = 240, .type = U_VALUE_2F });
+
+    // Combine
     input[0] = kengine_get_scene_texture();
     input[1] = output[0];
-    kengine_add_postprocess(
+    kengine_add_postprocess_pass(
         "shaders/screen/default.vert",
         "shaders/screen/combine.frag",
         input, 2,
