@@ -1,7 +1,6 @@
 .build/
 build/
 *.ini
-*.txt
 *.log
 *.old
 

@@ -50,7 +50,7 @@ void kengine_init(bool vsync_on) {
 
     kengine.vsync_on = vsync_on;
 
-    kengine.gravity = KENGINE_DEFAULT_GRAVITY;
+    kengine.gravity = KENGINE_CONST_g;
 }
 
 void kengine_shutdown() {

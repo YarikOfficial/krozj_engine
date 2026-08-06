@@ -46,7 +46,7 @@ SRC_C += src/kengine/renderer.c
 SRC_C += src/kengine/scene.c
 SRC_C += src/kengine/window.c
 SRC_C += src/glad/gl.c
-SRC_C += src/test.c
+SRC_C += sandbox/gravity_grid.c
 
 SRC_CXX += external/imgui/imgui.cpp
 SRC_CXX += external/imgui/imgui_widgets.cpp

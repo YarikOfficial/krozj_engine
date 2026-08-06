@@ -13,7 +13,7 @@ kscene* scene_create(void (*callback_frame)(float dt),
 
     kecs *ecs = &scene->ecs;
     ecs->entity_count = 0;
-    ecs->entity_capacity = ENTITY_DEFAULT_CAPACITY;
+    ecs->entity_capacity = ENTITY_DEFAULT_CAP;
 
     ecs->entity_to_collider = malloc(sizeof(uint32_t) * (ecs->entity_capacity));
     ecs->entity_to_material = malloc(sizeof(uint32_t) * (ecs->entity_capacity));

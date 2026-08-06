@@ -76,7 +76,7 @@ typedef kindex kentity;
     static inline void entity_add_##name(kecs *ecs, kentity e, type value) {\
         if (entity_has_##name(ecs, e)) return;\
         if (ecs->name##_count >= ecs->name##_capacity) {\
-            ecs->name##_capacity = ecs->name##_capacity ? ecs->name##_capacity * 2 : ENTITY_DEFAULT_CAPACITY; \
+            ecs->name##_capacity = ecs->name##_capacity ? ecs->name##_capacity * 2 : ENTITY_DEFAULT_CAP; \
             ecs->name = realloc(ecs->name, ecs->name##_capacity * sizeof(type));\
             ecs->name##_to_entity = realloc(ecs->name##_to_entity, ecs->name##_capacity * sizeof(uint32_t)); \
         }\
