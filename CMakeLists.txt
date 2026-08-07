@@ -52,6 +52,7 @@ target_link_libraries(kengine
 target_include_directories(kengine 
     PUBLIC
         include
+        external/glfw/include
     PRIVATE
         external/imgui
 )

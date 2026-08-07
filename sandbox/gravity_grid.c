@@ -8,7 +8,7 @@ kindex_pass cp;
 void blum_apply() {
     // Postprocessing
     // Brightpass
-    GLuint input[2] = {kengine_get_scene_texture()};
+    GLuint input[1] = {kengine_get_scene_texture()};
     GLuint output[1];
     kengine_add_postprocess_pass(
         "shaders/screen/default.vert",
