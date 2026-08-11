@@ -97,7 +97,7 @@ static void generate_collision_aabb_circ(kcollision *collision, kcollider *colli
     float dist = vec2_module(from_closest);
 
     // Если круг проник внутрь прямоугольника
-    if (dist > KENGINE_EPSILON) {
+    if (dist > KE_EPSILON) {
         collision->normal = vec2_normalize(from_closest);
         collision->penetration = radius - dist;
     } else {
@@ -123,7 +123,7 @@ static void generate_collision_circ_aabb(kcollision *collision, kcollider *colli
     float dist = vec2_module(from_closest);
 
     // Если круг проник внутрь прямоугольника
-    if (dist > KENGINE_EPSILON) {
+    if (dist > KE_EPSILON) {
         collision->normal = vec2_normalize(vec2_mul(from_closest, -1.0f));
         collision->penetration = radius - dist;
     }

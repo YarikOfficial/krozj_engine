@@ -3,9 +3,9 @@
 #include <assert.h>
 
 void gravity() {
-    kentity e = kengine_entity_create("textures/default.png");
+    kentity e = ke_entity_create("textures/default.png");
 
-    kengine_entity_set_mass(e, 10.0);
+    ke_entity_set_mass(e, 10.0);
 
 }
 
@@ -17,11 +17,11 @@ void physics_update(float dt) {
 }
 
 int main() {
-    kengine_init(true);
-    kengine_window_init("main", 1920, 1080, update, physics_update);
+    ke_init(true);
+    ke_window_init("main", 1920, 1080, update, physics_update);
     gravity();
 
-    kengine_run();
+    ke_run();
 
-    kengine_shutdown();
+    ke_shutdown();
 }

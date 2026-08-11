@@ -15,16 +15,16 @@
 static void draw_scene(krenderer *r, kscene *s, float alpha);
 static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input, 
                             GLuint texture_input_count, kshader *shader,
-                            ku_custom *u_custom);
-static void draw_postprocessing(krenderer *r);
+                            kuniform_manager *uniform_manager);
+static void draw_post_pass(krenderer *r);
 static char* load_shader(const char *filename);
 static GLuint compile_shader(GLenum type, const char* src);
 static void scene_mesh_init(krenderer *r);
 static void scene_pass_init(krenderer *r);
-static void postprocess_mesh_init(krenderer *r);
+static void post_pass_mesh_init(krenderer *r);
 static void build_entity_quad(kscene *s, kentity e, float alpha, 
                               kvertex *vertices, GLuint *indices);
-static void u_custom_apply(ku_custom *uc);
+static void uniform_manager_apply(kuniform_manager *uc);
 
 // RENDERER FLOW
 krenderer* renderer_init() {
@@ -44,7 +44,7 @@ krenderer* renderer_init() {
     scene_mesh_init(r);
     scene_pass_init(r);
 
-    postprocess_mesh_init(r);
+    post_pass_mesh_init(r);
 
     return r;
 }
@@ -63,10 +63,10 @@ void renderer_shutdown(krenderer *r) {
 void renderer_frame(krenderer *r, kscene *s, float alpha) {
     draw_scene(r, s, alpha);
 
-    draw_postprocessing(r);
+    draw_post_pass(r);
 }
 
-kindex_pass renderer_add_postprocess_pass(krenderer *r,
+kindex_pass renderer_add_post_pass(krenderer *r,
                                   const char *vertex_path,
                                   const char *fragment_path,
                                   GLuint *texture_input,
@@ -74,15 +74,15 @@ kindex_pass renderer_add_postprocess_pass(krenderer *r,
                                   GLuint *texture_output,
                                   uint8_t texture_output_count) 
 {
-    if (r->postprocess_pass_count >= RENDERER_PASS_LIMIT) 
+    if (r->post_pass_count >= RENDERER_POST_PASS_LIMIT) 
         return INVALID_INDEX;
 
     uint32_t s = renderer_load_shader(r, vertex_path, fragment_path);
     if (!s) return INVALID_INDEX;
 
     // Выбираем слот постпроцесса
-    int idx = r->postprocess_pass_count++;
-    krender_pass *p = &r->postprocess_passes[idx];
+    int idx = r->post_pass_count++;
+    krender_pass *p = &r->post_passes[idx];
 
     // Выставляем входные текстуры
     for (int i = 0; i < texture_input_count; ++i) {
@@ -243,30 +243,26 @@ kindex_shader renderer_load_shader(krenderer *r, const char* path_vertex, const 
     return idx;
 }
 
-void renderer_uniform_create(krenderer *r, kindex_shader s, ku_custom *u_custom, const char *name) {
-    for (int i = 0; i < u_custom->count; ++i) {
-        if (strcmp(u_custom->array[i].name, name) == 0) {
+void renderer_uniform_set(krenderer *r, kindex_shader s, kuniform_manager *uniform_manager, const char *name, ku_value value) {
+    // Пробуем установить
+    for (int i = 0; i < uniform_manager->count; ++i) {
+        kuniform *u = &uniform_manager->array[i];
+        if (strcmp(u->name, name) == 0) {
+            u->value = value;
             return;
         }
     }
-    if (u_custom->count >= RENDERER_U_CUSTOM_LIMIT)
+
+    // Если не нашли, то создаем
+    if (uniform_manager->count >= RENDERER_UNIFORM_LIMIT)
         return;
     
-    kuniform *u = &u_custom->array[u_custom->count++];
-    strncpy(u->name, name, RENDERER_U_NAME_LIMIT);
+    kuniform *u = &uniform_manager->array[uniform_manager->count++];
+    strncpy(u->name, name, RENDERER_UNIFORM_NAME_LIMIT);
+    u->value = value;
 
     kshader *shader = &r->shaders.array[s];
     u->location = glGetUniformLocation(shader->program, name);
-}
-
-void renderer_uniform_set(ku_custom *u_custom, const char *name, ku_value value) {
-    for (int i = 0; i < u_custom->count; ++i) {
-        kuniform *u = &u_custom->array[i];
-        if (strcmp(u->name, name) == 0) {
-            u->value = value;
-            break;
-        }
-    }
 }
 
 // RENDERER RESIZE
@@ -275,9 +271,9 @@ void renderer_resize_framebuffer(krenderer *r, int width, int height) {
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                  GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     
-    for (int i = 0; i < r->postprocess_pass_count; ++i)
-    for (int j = 0; j < r->postprocess_passes[i].texture_output_count; ++j) {
-        glBindTexture(GL_TEXTURE_2D, r->postprocess_passes[i].texture_output[j]);
+    for (int i = 0; i < r->post_pass_count; ++i)
+    for (int j = 0; j < r->post_passes[i].texture_output_count; ++j) {
+        glBindTexture(GL_TEXTURE_2D, r->post_passes[i].texture_output[j]);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                     GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     }
@@ -317,7 +313,7 @@ static void draw_scene(krenderer *r, kscene *s, float alpha) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     // Проходим по всем рисуемым энтити
-    for (int i = 0; i < s->ecs.render_count; ++i) {
+    for (uint32_t i = 0; i < s->ecs.render_count; ++i) {
         kvertex vertices[4];
         GLuint indices[6];
 
@@ -367,8 +363,8 @@ static void draw_scene(krenderer *r, kscene *s, float alpha) {
         );
 
         // Обновляем входные параметры
-        ku_custom *uc = &er->u_custom;
-        u_custom_apply(uc);
+        kuniform_manager *uc = &er->uniform_manager;
+        uniform_manager_apply(uc);
 
         // Рисуем
         glDrawElements(
@@ -382,13 +378,13 @@ static void draw_scene(krenderer *r, kscene *s, float alpha) {
 
 static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input, 
                             GLuint texture_input_count, kshader *shader,
-                            ku_custom *u_custom)
+                            kuniform_manager *uniform_manager)
 {
     // Подключаем фреймбуфер
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     // Заполняем текстуры
-    for (int i = 0; i < texture_input_count; ++i) {
+    for (GLuint i = 0; i < texture_input_count; ++i) {
         glActiveTexture(GL_TEXTURE0 + i);
         glBindTexture(GL_TEXTURE_2D, texture_input[i]);
     }
@@ -396,47 +392,47 @@ static void draw_screenquad(GLuint fbo, GLuint vao, GLuint *texture_input,
     glUseProgram(shader->program);
     glBindVertexArray(vao);
     // Обновляем входные данные
-    u_custom_apply(u_custom);
+    uniform_manager_apply(uniform_manager);
     // Обновляем входные ссылки на текстуры
-    for (int i = 0; i < texture_input_count; ++i) {
+    for (GLuint i = 0; i < texture_input_count; ++i) {
         glUniform1i(shader->u_texture_loc[i], i);
     }
     // Отрисовываем
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }
 
-static void draw_postprocessing(krenderer *r) {
+static void draw_post_pass(krenderer *r) {
     // Проходим по постпроцессинг{у
-    if (r->postprocess_pass_count > 0) {
-        for (int i = 0; i < r->postprocess_pass_count; ++i) {
+    if (r->post_pass_count > 0) {
+        for (int i = 0; i < r->post_pass_count; ++i) {
             draw_screenquad(
-                r->postprocess_passes[i].fbo,
-                r->postprocess_mesh.vao, 
-                r->postprocess_passes[i].texture_input, 
-                r->postprocess_passes[i].texture_input_count, 
-                &r->shaders.array[r->postprocess_passes[i].shader],
-                &r->postprocess_passes[i].u_custom
+                r->post_passes[i].fbo,
+                r->post_pass_mesh.vao, 
+                r->post_passes[i].texture_input, 
+                r->post_passes[i].texture_input_count, 
+                &r->shaders.array[r->post_passes[i].shader],
+                &r->post_passes[i].uniform_manager
             );
         }
         // Финальная отрисовка на экран
         draw_screenquad(
             0,
-            r->postprocess_mesh.vao, 
-            r->postprocess_passes[r->postprocess_pass_count - 1].texture_output, 
-            r->postprocess_passes[r->postprocess_pass_count - 1].texture_output_count, 
+            r->post_pass_mesh.vao, 
+            r->post_passes[r->post_pass_count - 1].texture_output, 
+            r->post_passes[r->post_pass_count - 1].texture_output_count, 
             &r->shaders.array[r->final_shader],
-            &r->postprocess_passes[r->postprocess_pass_count - 1].u_custom
+            &r->post_passes[r->post_pass_count - 1].uniform_manager
         );
     }
     else {
         // Рисуем напрямую без постпроцессинга
         draw_screenquad(
             0,
-            r->postprocess_mesh.vao, 
+            r->post_pass_mesh.vao, 
             r->scene_pass.texture_output, 
             r->scene_pass.texture_output_count,
             &r->shaders.array[r->final_shader],
-            &r->scene_pass.u_custom
+            &r->scene_pass.uniform_manager
         );
     }
 }
@@ -557,28 +553,28 @@ static void scene_pass_init(krenderer *r) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-static void postprocess_mesh_init(krenderer *r) {
+static void post_pass_mesh_init(krenderer *r) {
     // VAO
-    glGenVertexArrays(1, &r->postprocess_mesh.vao);
-    glBindVertexArray(r->postprocess_mesh.vao);
+    glGenVertexArrays(1, &r->post_pass_mesh.vao);
+    glBindVertexArray(r->post_pass_mesh.vao);
     // VBO
-    glGenBuffers(1, &r->postprocess_mesh.vbo);
-    glBindBuffer(GL_ARRAY_BUFFER, r->postprocess_mesh.vbo);
-    kpostprocess_vertex v[4];
-    v[0] = (kpostprocess_vertex){.position={-1, -1}, .uv = {0, 0}};
-    v[1] = (kpostprocess_vertex){.position={1, -1}, .uv = {1, 0}};
-    v[2] = (kpostprocess_vertex){.position={1, 1}, .uv = {1, 1}};
-    v[3] = (kpostprocess_vertex){.position={-1, 1}, .uv = {0, 1}};
+    glGenBuffers(1, &r->post_pass_mesh.vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, r->post_pass_mesh.vbo);
+    kpost_pass_vertex v[4];
+    v[0] = (kpost_pass_vertex){.position={-1, -1}, .uv = {0, 0}};
+    v[1] = (kpost_pass_vertex){.position={1, -1}, .uv = {1, 0}};
+    v[2] = (kpost_pass_vertex){.position={1, 1}, .uv = {1, 1}};
+    v[3] = (kpost_pass_vertex){.position={-1, 1}, .uv = {0, 1}};
     glBufferData(
         GL_ARRAY_BUFFER, 
-        sizeof(kpostprocess_vertex) * 4, 
+        sizeof(kpost_pass_vertex) * 4, 
         v, 
         GL_STATIC_DRAW
     );
     // EBO
     GLuint indices[6] = {0, 1, 2, 2, 3, 0};
-    glGenBuffers(1, &r->postprocess_mesh.ebo);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r->postprocess_mesh.ebo);
+    glGenBuffers(1, &r->post_pass_mesh.ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r->post_pass_mesh.ebo);
     glBufferData(
         GL_ELEMENT_ARRAY_BUFFER, 
         sizeof(GLuint) * 6, 
@@ -593,8 +589,8 @@ static void postprocess_mesh_init(krenderer *r) {
         2, 
         GL_FLOAT, 
         GL_FALSE, 
-        sizeof(kpostprocess_vertex), 
-        (void*)offsetof(kpostprocess_vertex, position)
+        sizeof(kpost_pass_vertex), 
+        (void*)offsetof(kpost_pass_vertex, position)
     );
     glEnableVertexAttribArray(0);
     // 1. UV-Координаты
@@ -603,8 +599,8 @@ static void postprocess_mesh_init(krenderer *r) {
         2, 
         GL_FLOAT, 
         GL_FALSE, 
-        sizeof(kpostprocess_vertex), 
-        (void*)offsetof(kpostprocess_vertex, uv)
+        sizeof(kpost_pass_vertex), 
+        (void*)offsetof(kpost_pass_vertex, uv)
     );
     glEnableVertexAttribArray(1);
 
@@ -669,7 +665,7 @@ void build_entity_quad(kscene *s, kentity e, float alpha,
     indices[(index_count)++] = base + 3; //11
 }
 
-static void u_custom_apply(ku_custom *uc) {
+static void uniform_manager_apply(kuniform_manager *uc) {
     for (int i = 0; i < uc->count; ++i) {
         kuniform *u = &uc->array[i];
         switch (u->value.type)

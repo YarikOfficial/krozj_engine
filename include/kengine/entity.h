@@ -48,7 +48,7 @@ typedef struct krender {
     kcolor color;
 
     kindex_shader shader;
-    ku_custom u_custom;
+    kuniform_manager uniform_manager;
 } krender;
 
 typedef kindex kentity;

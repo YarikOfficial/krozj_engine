@@ -4,10 +4,10 @@
 
 typedef struct kscene kscene;
 
-typedef struct kpostprocess_vertex {
+typedef struct kpost_pass_vertex {
     vec2 position;
     vec2 uv;
-} kpostprocess_vertex;
+} kpost_pass_vertex;
 
 typedef struct kvertex {
     vec3 position;
@@ -29,7 +29,7 @@ typedef struct kshader {
 
     GLint u_projection_loc;
     GLint u_time_loc;
-    GLint u_texture_loc[RENDERER_PASS_INPUT_LIMIT];
+    GLint u_texture_loc[RENDERER_POST_PASS_INPUT_LIMIT];
 } kshader;
 
 typedef struct ktexture_manager {
@@ -58,27 +58,27 @@ typedef struct ku_value {
 } ku_value;
 
 typedef struct kuniform {
-    char name[RENDERER_U_NAME_LIMIT];
+    char name[RENDERER_UNIFORM_NAME_LIMIT];
     GLint location;
     ku_value value;
 } kuniform;
 
-typedef struct ku_custom {
-    kuniform array[RENDERER_U_CUSTOM_LIMIT];
+typedef struct kuniform_manager {
+    kuniform array[RENDERER_UNIFORM_LIMIT];
     int count;
-} ku_custom;
+} kuniform_manager;
 
 typedef struct krender_pass {
     GLuint fbo;
     kindex_shader shader;
 
-    GLuint texture_input[RENDERER_PASS_INPUT_LIMIT];
+    GLuint texture_input[RENDERER_POST_PASS_INPUT_LIMIT];
     uint8_t texture_input_count;
 
-    GLuint texture_output[RENDERER_PASS_OUTPUT_LIMIT];
+    GLuint texture_output[RENDERER_POST_PASS_OUTPUT_LIMIT];
     uint8_t texture_output_count;
 
-    ku_custom u_custom;
+    kuniform_manager uniform_manager;
 } krender_pass;
 
 typedef struct krenderer {
@@ -92,9 +92,9 @@ typedef struct krenderer {
     krender_pass scene_pass;
 
     // Постпроцессинг
-    kmesh postprocess_mesh;
-    krender_pass postprocess_passes[RENDERER_PASS_LIMIT];
-    int postprocess_pass_count;
+    kmesh post_pass_mesh;
+    krender_pass post_passes[RENDERER_POST_PASS_LIMIT];
+    int post_pass_count;
 
     // Финальная отрисовка
     kindex_shader final_shader;
@@ -104,7 +104,7 @@ krenderer* renderer_init();
 void renderer_shutdown(krenderer *r);
 void renderer_frame(krenderer *r, kscene *s, float alpha);
 
-kindex_pass renderer_add_postprocess_pass(krenderer *r,
+kindex_pass renderer_add_post_pass(krenderer *r,
                                   const char *vertex_path,
                                   const char *fragment_path,
                                   GLuint *texture_input,
@@ -117,8 +117,7 @@ kindex_shader renderer_load_shader(krenderer *r,
                               const char* vertex_path,
                               const char* fragment_path);
 
-void renderer_uniform_create(krenderer *r, kindex_shader s, ku_custom *u_custom, const char *name);
-void renderer_uniform_set(ku_custom *u_custom, const char *name, ku_value value);
+void renderer_uniform_set(krenderer *r, kindex_shader s, kuniform_manager *uniform_manager, const char *name, ku_value value);
 
 void renderer_resize_framebuffer(krenderer *r, int width, int height);
 void renderer_update_2Dmatrix(krenderer *r, kscene *s);
