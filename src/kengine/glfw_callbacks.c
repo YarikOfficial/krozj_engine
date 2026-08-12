@@ -23,6 +23,12 @@ void mouse_pos_callback(GLFWwindow *glfw_w, double xpos, double ypos) {
 }
 
 void mouse_button_callback(GLFWwindow *glfw_w, int button, int action, int mods) {
+    // ImGUI перехватывает мышь
+    ImGuiIO *io = igGetIO_Nil();
+
+    if (io->WantCaptureMouse)
+        return;
+
     kcontext *ctx = glfwGetWindowUserPointer(glfw_w);
     kinput *i = context_get_input(ctx);
 

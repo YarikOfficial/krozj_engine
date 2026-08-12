@@ -12,6 +12,10 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 
+#define CIMGUI_DEFINE_ENUMS_AND_STRUCTS
+#include "cimgui.h"
+#include "cimgui_impl.h"
+
 #define USE_MATH_DEFINES
 
 #define OPENGL_VER_MAJ 3

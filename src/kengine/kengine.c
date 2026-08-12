@@ -1,6 +1,6 @@
 #include <kengine/kengine.h>
 #include <kengine/glfw_callbacks.h>
-#include <imgui/imgui_layer.h>
+#include <kengine/imgui_layer.h>
 
 ke_t kengine;
 
@@ -30,7 +30,6 @@ void ke_run() {
         ke_parse_mouse_pos();      // Обновляем позицию курсора в мире
         ke_frame_scene_update();   // Сцена
         ke_frame_render();         // Рендер
-        imgui_test_window();
         ke_frame_end();            // Конец кадра (свап, ресет ввода)
         TracyCZoneEnd(ctx);
     }
@@ -233,8 +232,8 @@ kentity ke_entity_create(const char *path) {
 void ke_entity_delete(kentity e) {
     entity_delete(context_get_scene(&kengine.context), e);
 }
-void ke_entity_move(kentity e, vec2 position) {
-    entity_move(context_get_scene(&kengine.context), e, position);
+void ke_entity_move(kentity e, vec2 position, float time) {
+    entity_move(context_get_scene(&kengine.context), e, position, time);
 }
 void ke_entity_teleport(kentity e, vec2 position) {
     entity_teleport(context_get_scene(&kengine.context), e, position);

@@ -117,7 +117,7 @@ SPARSE_SET_FUNCS(krender, render)
 
 kentity entity_create(kscene *s, krenderer *r, const char *path);
 void entity_delete(kscene* s, kentity e);
-void entity_move(kscene* s, kentity e, vec2 position);
+void entity_move(kscene* s, kentity e, vec2 position, float time);
 void entity_teleport(kscene* s, kentity e, vec2 position);
 void entity_make_circ(kscene* s, kentity e, float r);
 void entity_make_aabb(kscene* s, kentity e, vec2 size);

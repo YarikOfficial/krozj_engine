@@ -43,7 +43,7 @@ void entity_set_collider_aabb(kscene *s, kentity e, vec2 size) {
     collider->aabb.half_size.y = size.y / 2.0f;
 }
 
-void entity_move(kscene *s, kentity e, vec2 position) {
+void entity_move(kscene *s, kentity e, vec2 position, float time) {
     kecs *ecs = &s->ecs;
     ktransform *transform = entity_get_transform(ecs, e);
     if (!transform) return;
@@ -52,13 +52,13 @@ void entity_move(kscene *s, kentity e, vec2 position) {
     if (!physics || physics->mode == PHYSICS_STATIC) return;
 
     if (physics->mode == PHYSICS_DYNAMIC)
-        physics->velocity = vec2_mul(vec2_sub(position, transform->position), 10.0f);
+        physics->velocity = vec2_mul(vec2_sub(position, transform->position), time);
 
     float dt = s->update_dt;
     if (!dt) return;
     
     if (physics->mode == PHYSICS_KINEMATIC) {
-        physics->velocity = vec2_mul(vec2_sub(position, transform->position), 1 / dt);
+        physics->velocity = vec2_mul(vec2_sub(position, transform->position), time / dt);
         transform->position = position;
     }
 }

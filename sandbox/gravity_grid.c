@@ -1,50 +1,18 @@
 #include <kengine/kengine.h>
 
-kentity hero = INVALID_INDEX;
-
-typedef struct blum_t {
+typedef struct bloom_t {
     kindex_pass bright;
     kindex_pass hblur[16];
     kindex_pass vblur[16];
     int blur_count;
     kindex_pass combine;
-} blum_t;
+} bloom_t;
 
-blum_t blum;
+bloom_t bloom;
 
-void blum_update(vec2 resolution, float intensity) {
-    // Blur
-    for (int i = 0; i < blum.blur_count; ++i) {
-        ke_post_pass_uniform_set(blum.hblur[i], "uDirection", (ku_value){ .x = 1, .y = 0, .type = U_VALUE_2F });
-        ke_post_pass_uniform_set(blum.hblur[i], "uResolution", (ku_value){ .x = resolution.x / i, .y = resolution.y / i, .type = U_VALUE_2F });
-        ke_post_pass_uniform_set(blum.vblur[i], "uDirection", (ku_value){ .x = 0, .y = 1, .type = U_VALUE_2F });
-        ke_post_pass_uniform_set(blum.vblur[i], "uResolution", (ku_value){ .x = resolution.x / i, .y = resolution.y / i, .type = U_VALUE_2F });
-    }
-    // Combine
-    ke_post_pass_uniform_set(blum.combine, "uIntensity", (ku_value){ .x = 3, .type = U_VALUE_1F });
-    // Time
-    ke_post_pass_uniform_set(blum.combine, "uTime", (ku_value){ .x = kengine.context.scene->update_time, .type = U_VALUE_1F });
-}
+kentity hero = INVALID_INDEX;
 
-void blum_init(int blur_count) {
-    // Brightpass
-    blum.bright = ke_append_post_pass("shaders/screen/default.vert", "shaders/screen/brightpass.frag");
-    // Blur
-    blum.blur_count = blur_count;
-    for (int i = 0; i < blum.blur_count; ++i) {
-        blum.hblur[i] = ke_append_post_pass("shaders/screen/default.vert", "shaders/screen/blur.frag");
-        blum.vblur[i] = ke_append_post_pass("shaders/screen/default.vert", "shaders/screen/blur.frag");
-    }
-    // Combine
-    blum.combine = ke_add_post_pass(
-        "shaders/screen/default.vert",
-        "shaders/screen/combine.frag",
-        (GLuint[2]){ke_get_scene_texture(), ke_get_post_pass_texture()}, 2,
-        (GLuint[1]){0}, 1
-    );
-    // Update
-    blum_update((vec2){1920, 1080}, 1.0);
-}
+float gravity_multiplier = 1.0f;
 
 void spawn_rect_static(vec2 pos) {
     kentity new = ke_entity_create("textures/texture.png");
@@ -52,20 +20,63 @@ void spawn_rect_static(vec2 pos) {
     ke_entity_make_static(new);
     ke_entity_set_color(new, COLOR_CYAN);
 }
-
 void spawn_rect(vec2 pos) {
     kentity new = ke_entity_create("textures/texture.png");
     ke_entity_teleport(new, pos);
     ke_entity_set_color(new, COLOR_CYAN);
 }
-
 void spawn_circ(vec2 pos) {
     kentity new = ke_entity_create("textures/circle.png");
     ke_entity_make_circ(new, 1);
     ke_entity_teleport(new, pos);
     ke_entity_set_color(new, COLOR_YELLOW);
 }
+void bloom_update(vec2 resolution, float intensity) {
+    // Blur
+    for (int i = 0; i < bloom.blur_count; ++i) {
+        ke_post_pass_uniform_set(bloom.hblur[i], "uDirection", (ku_value){ .x = 1, .y = 0, .type = U_VALUE_2F });
+        ke_post_pass_uniform_set(bloom.hblur[i], "uResolution", (ku_value){ .x = resolution.x / (i + 1), .y = resolution.y / (i + 1), .type = U_VALUE_2F });
+        ke_post_pass_uniform_set(bloom.vblur[i], "uDirection", (ku_value){ .x = 0, .y = 1, .type = U_VALUE_2F });
+        ke_post_pass_uniform_set(bloom.vblur[i], "uResolution", (ku_value){ .x = resolution.x / (i + 1), .y = resolution.y / (i + 1), .type = U_VALUE_2F });
+    }
+    // Combine
+    ke_post_pass_uniform_set(bloom.combine, "uIntensity", (ku_value){ .x = intensity, .type = U_VALUE_1F });
+    // Time
+    ke_post_pass_uniform_set(bloom.combine, "uTime", (ku_value){ .x = kengine.context.scene->update_time, .type = U_VALUE_1F });
+}
+void bloom_init(int blur_count) {
+    // Brightpass
+    bloom.bright = ke_append_post_pass("shaders/screen/default.vert", "shaders/screen/brightpass.frag");
+    // Blur
+    bloom.blur_count = blur_count;
+    for (int i = 0; i < bloom.blur_count; ++i) {
+        bloom.hblur[i] = ke_append_post_pass("shaders/screen/default.vert", "shaders/screen/blur.frag");
+        bloom.vblur[i] = ke_append_post_pass("shaders/screen/default.vert", "shaders/screen/blur.frag");
+    }
+    // Combine
+    bloom.combine = ke_add_post_pass(
+        "shaders/screen/default.vert",
+        "shaders/screen/combine.frag",
+        (GLuint[2]){ke_get_scene_texture(), ke_get_post_pass_texture()}, 2,
+        (GLuint[1]){0}, 1
+    );
+    // Update
+    bloom_update((vec2){1920, 1080}, 1.0);
+}
+void imgui_fun_menu(void)
+{
+    igBegin("Kengine Debug", NULL, 0);
 
+    igText("Set gravity!");
+
+    igSliderFloat("Global gravity", &gravity_multiplier, 0.0f, 100000000000.0f, "%.2f", 0);
+
+    static float hero_mass = 100.0f;
+    igSliderFloat("Hero mass", &hero_mass, 0.0f, 1000000.0f, "%.2f", 0);
+    ke_entity_set_mass(hero, hero_mass);
+
+    igEnd();
+}
 void physics_update(float dt) {
     kscene *s = context_get_scene(&kengine.context);
     kecs *ecs = &s->ecs;
@@ -93,15 +104,16 @@ void physics_update(float dt) {
         if (R2 < 1.0f)
             continue;
 
-        float F_G = KE_CONST_G * mm / R2;
+        float F_G = KE_CONST_G * mm / R2 * gravity_multiplier;
 
         physics_a->force = vec2_add(physics_a->force, vec2_mul(dir, F_G));
         physics_b->force = vec2_add(physics_b->force, vec2_mul(dir, -F_G));
     }
 }
-
 void update(float dt) {
     vec2 cur = ke_get_cursor();
+
+    imgui_fun_menu();
 
     static float t = 0;
     t += dt;
@@ -111,10 +123,12 @@ void update(float dt) {
     float camera_zoom = 0.01;
     float camera_move = 0.003;
 
-    blum_update(csize, 3.0);
+    float ratio = csize.y / csize.x;
+    vec2 bloom_size = (vec2){640, 640 * ratio};
+    bloom_update(bloom_size, 5.0);
 
     if (ke_mouse_down(GLFW_MOUSE_BUTTON_LEFT)) {
-        ke_entity_move(hero, cur);
+        ke_entity_move(hero, cur, 1.0f);
     }
     if (ke_mouse_pressed(GLFW_MOUSE_BUTTON_RIGHT)) {
         ke_move_camera(cur.x, cur.y, cpos.z);
@@ -150,7 +164,6 @@ void update(float dt) {
         spawn_rect_static(cur);
     }
 }
-
 int main() {
     ke_init(true);
     ke_window_init("main", 1920, 1080, update, physics_update);
@@ -160,7 +173,7 @@ int main() {
     kengine.gravity = 0;
 
     // shaders
-    blum_init(4);
+    bloom_init(4);
 
     ke_append_post_pass(
         "shaders/screen/default.vert", 
@@ -169,8 +182,8 @@ int main() {
 
     // balls
     int ball_dist = 30;
-    for (int i = 0; i < 48; ++i)
-    for (int j = 0; j < 48; ++j) {
+    for (int i = 0; i < 32; ++i)
+    for (int j = 0; j < 32; ++j) {
         spawn_circ((vec2){ ball_dist * i, ball_dist * j});
     }
 
@@ -204,10 +217,9 @@ int main() {
     // hero
     hero = ke_entity_create("textures/marble.jpg");
     ke_entity_teleport(hero, (vec2){0, 10});
-    ke_entity_make_dynamic(hero);
-    ke_entity_make_aabb(hero, (vec2){15,15});
+    ke_entity_make_aabb(hero, (vec2){50,50});
     ke_entity_set_shader(hero, "shaders/sprite/default.vert", "shaders/sprite/test.frag");
-    ke_entity_set_mass(hero, 5000);
+    // ke_entity_set_mass(hero, 100000000000000000);
 
     ke_run();
     ke_shutdown();

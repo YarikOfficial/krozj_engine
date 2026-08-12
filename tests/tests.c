@@ -18,8 +18,6 @@ void physics_update(float dt) {
 
 int main() {
     ke_init(true);
-    ke_window_init("main", 1920, 1080, update, physics_update);
-    gravity();
 
     ke_run();
 

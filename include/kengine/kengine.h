@@ -53,7 +53,7 @@ kentity ke_entity_create(const char *path);
 
 void ke_entity_delete(kentity e);
 
-void ke_entity_move(kentity e, vec2 position);
+void ke_entity_move(kentity e, vec2 position, float time);
 void ke_entity_teleport(kentity e, vec2 position);
 
 void ke_entity_make_circ(kentity e, float r);
