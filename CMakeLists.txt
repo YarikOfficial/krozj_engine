@@ -2,6 +2,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(Kengine LANGUAGES C CXX)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # OPTIONS
 option(TRACY "Enable Tracy" OFF)
 option(ASAN "Enable AddressSanitizer" OFF)
